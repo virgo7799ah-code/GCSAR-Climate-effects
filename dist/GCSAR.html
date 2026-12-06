@@ -1,0 +1,1629 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GCSAR — الإنذار المبكر والإجهاد المناخي</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%8C%BE%3C/text%3E%3C/svg%3E">
+<meta name="color-scheme" content="light dark">
+<style>
+:root {
+  --bg:#f3f6f5; --surface:#fff; --text:#1b2a2f; --muted:#5b6b72; --line:#dbe3e6; --head:#0f2a2e; --head2:#14463f; --accent:#1c7c4f; --accent-t:#fff; --link:#145f9a;
+  --ok-bg:#e7f5ec; --ok-b:#9fd3b2; --warn-bg:#fff5d6; --warn-b:#e5c96b; --bad-bg:#fdebe8; --bad-b:#e5a299; --soft:#f0f4f5;
+  --c-total:#c0392b; --c-heat:#d9730d; --c-rad:#a88400; --c-water:#1f78b4; --c-rain:#4a9fd8; --c-irr:#2a9d6a; --c-et0:#7a5aa6; --c-etc:#b03a8c;
+  --band-mid:rgba(240,200,60,.18); --band-high:rgba(220,70,50,.13); --shadow:0 1px 3px rgba(15,42,46,.08);
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg:#0e1719; --surface:#162226; --text:#e6eef0; --muted:#9db0b6; --line:#2a3a3f; --head:#081214; --head2:#0d2b27; --accent:#2fa56d; --link:#6bb6ee;
+  --ok-bg:#12301f; --ok-b:#2c6b46; --warn-bg:#3a3213; --warn-b:#7c6a22; --bad-bg:#3b1a17; --bad-b:#8a3a31; --soft:#1c2c31;
+  --c-total:#ff6b57; --c-heat:#ff9a3d; --c-rad:#e6c23a; --c-water:#5ab4f0; --c-rain:#5ab4f0; --c-irr:#4cd08f; --c-et0:#b79af0; --c-etc:#ee7fc8;
+  --band-mid:rgba(240,200,60,.14); --band-high:rgba(255,90,70,.15); --shadow:none; } }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif; background:var(--bg); color:var(--text); line-height:1.65; }
+:focus-visible { outline:3px solid var(--link); outline-offset:2px; }
+header { background:linear-gradient(135deg,var(--head),var(--head2)); color:#fff; padding:20px 16px 0; text-align:center; }
+.logo { font-size:2rem; line-height:1; }
+header h1 { margin:6px 0 0; font-size:1.25rem; } header p { margin:2px 0 14px; color:#b4c8c6; font-size:.85rem; }
+nav { display:flex; justify-content:center; gap:4px; flex-wrap:wrap; }
+nav button { background:none; border:0; border-bottom:4px solid transparent; color:#cfe0de; padding:10px 16px; font:inherit; cursor:pointer; }
+nav button:hover { color:#fff; } nav button.active { color:#fff; border-color:#f1c40f; font-weight:600; }
+main { max-width:1100px; margin:0 auto; padding:16px; }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:14px; box-shadow:var(--shadow); }
+h2 { font-size:1.05rem; margin:2px 0 12px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin-bottom:12px; }
+label { font-size:.85rem; display:block; color:var(--muted); } .wide { grid-column:1/-1; }
+select, input[type=number], input[type=date], input[type=file], textarea { display:block; width:100%; margin-top:4px; padding:9px 10px; border:1px solid var(--line); border-radius:10px; font:inherit; background:var(--surface); color:var(--text); }
+.choice { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+.choice label { flex:1 1 240px; border:1px solid var(--line); border-radius:10px; padding:10px 12px; cursor:pointer; color:var(--text); background:var(--soft); }
+.choice label:has(input:checked) { border-color:var(--accent); background:var(--ok-bg); }
+button.primary { background:var(--accent); color:var(--accent-t); border:0; border-radius:10px; padding:11px 24px; font:inherit; font-weight:600; cursor:pointer; }
+button.primary:hover { filter:brightness(1.08); } button.primary:disabled { opacity:.5; cursor:wait; }
+button.link { background:none; border:0; color:var(--link); text-decoration:underline; cursor:pointer; font:inherit; padding:0; }
+.hint { color:var(--muted); font-size:.8rem; }
+.note { border-radius:10px; padding:10px 14px; margin:0 0 10px; border:1px solid var(--line); background:var(--surface); }
+.note.bad { background:var(--bad-bg); border-color:var(--bad-b); } .note.warn { background:var(--warn-bg); border-color:var(--warn-b); } .note.ok { background:var(--ok-bg); border-color:var(--ok-b); }
+.spin { display:inline-block; width:14px; height:14px; border:2px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:sp .8s linear infinite; vertical-align:-2px; }
+@keyframes sp { to { transform:rotate(360deg); } }
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-bottom:12px; }
+.kpi { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:10px; text-align:center; font-size:.78rem; color:var(--muted); }
+.kpi b { display:block; font-size:1.3rem; color:var(--text); }
+.table { overflow:auto; max-height:520px; background:var(--surface); border:1px solid var(--line); border-radius:12px; margin-bottom:12px; }
+table { border-collapse:collapse; width:100%; font-size:.8rem; white-space:nowrap; }
+th, td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:center; }
+th { position:sticky; top:0; background:var(--soft); z-index:1; }
+tr.sev2 td { background:var(--bad-bg); } tr.sev1 td { background:var(--warn-bg); } tr.fc td:first-child { border-inline-start:3px dashed var(--link); }
+/* المخططات */
+figure.chart { margin:0 0 14px; background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 12px 8px; }
+figure.chart figcaption { font-weight:600; font-size:.9rem; }
+.legend { display:flex; flex-wrap:wrap; gap:6px 16px; margin:6px 0; }
+.legend label { display:flex; align-items:center; gap:6px; font-size:.8rem; color:var(--text); cursor:pointer; }
+.sw { display:inline-block; width:16px; height:10px; border-radius:2px; }
+.plot { position:relative; }
+.plot svg { width:100%; height:auto; display:block; touch-action:pan-y; cursor:crosshair; }
+.tip { position:absolute; top:6px; background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:6px 10px; font-size:.78rem; box-shadow:0 4px 14px rgba(0,0,0,.18); pointer-events:none; min-width:130px; z-index:2; }
+.ch-grid { stroke:var(--line); stroke-width:1; } .ch-text { fill:var(--muted); font-size:11px; } .ch-cursor { stroke:var(--muted); stroke-width:1; stroke-dasharray:3 3; }
+.band-mid { fill:var(--band-mid); } .band-high { fill:var(--band-high); }
+svg polyline { stroke-width:1.8; stroke-linejoin:round; } svg .fill { stroke:none; opacity:.14; }
+polyline.s-total { stroke:var(--c-total); stroke-width:2.6; } path.s-total.fill { fill:var(--c-total); }
+polyline.s-heat { stroke:var(--c-heat); stroke-dasharray:6 3; } polyline.s-rad { stroke:var(--c-rad); stroke-dasharray:2 3; } polyline.s-water { stroke:var(--c-water); }
+polyline.s-et0 { stroke:var(--c-et0); } polyline.s-etc { stroke:var(--c-etc); stroke-dasharray:6 3; }
+rect.s-rain { fill:var(--c-rain); } rect.s-irr { fill:var(--c-irr); }
+span.sw.s-total { background:var(--c-total); } span.sw.s-heat { background:var(--c-heat); } span.sw.s-rad { background:var(--c-rad); } span.sw.s-water { background:var(--c-water); }
+span.sw.s-rain { background:var(--c-rain); } span.sw.s-irr { background:var(--c-irr); } span.sw.s-et0 { background:var(--c-et0); } span.sw.s-etc { background:var(--c-etc); }
+/* المنهجية */
+details { border:1px solid var(--line); border-radius:12px; margin-bottom:10px; background:var(--surface); }
+summary { padding:10px 14px; cursor:pointer; font-weight:600; } details[open] summary { border-bottom:1px solid var(--line); }
+details > p, details > ul { padding:0 14px; margin:10px 0; font-size:.88rem; }
+pre.eq { direction:ltr; text-align:left; margin:10px 14px; padding:12px 14px; background:var(--soft); border-radius:10px; overflow-x:auto; font:13px/1.7 "Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; white-space:pre; }
+footer { text-align:center; color:var(--muted); font-size:.75rem; padding:20px; }
+@media print { header, nav, #setup, .tab, #check, #checkResult, button, .legend, footer { display:none !important; } body { background:#fff; } .card, figure.chart { box-shadow:none; break-inside:avoid; } }
+@media (max-width:600px) { main { padding:10px; } .card { padding:12px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" aria-hidden="true">🌾</div>
+  <h1>الهيئة العامة للبحوث العلمية الزراعية</h1>
+  <p>منظومة الإنذار المبكر والإجهاد المناخي — GCSAR</p>
+  <nav role="tablist">
+    <button role="tab" aria-selected="true" data-tab="forecaster" class="active">🌾 المتنبئ الزراعي</button>
+    <button role="tab" aria-selected="false" data-tab="analyzer">🔬 المحلل البحثي</button>
+    <button role="tab" aria-selected="false" data-tab="about">📘 المنهجية والحدود</button>
+  </nav>
+</header>
+<main>
+  <section class="card" id="setup">
+    <h2>الحقل والمحصول</h2>
+    <div class="grid">
+      <label>المحصول<select id="crop"></select></label>
+      <label>معاملات الماء<select id="waterKey"></select></label>
+      <label>تاريخ الزراعة / بدء النمو<input type="date" id="sowing"></label>
+      <label>الموقع<select id="location"></select></label>
+      <label>خط العرض<input type="number" id="lat" step="0.0001" min="32" max="37.5"></label>
+      <label>خط الطول<input type="number" id="lon" step="0.0001" min="35.5" max="42.5"></label>
+      <label>الارتفاع م (فارغ = خلية ناسا)<input type="number" id="elev" min="0" max="3000"></label>
+      <label>التربة<select id="soil"></select></label>
+      <label>نقص رطوبة التربة عند الزراعة (% من الماء المتاح)<input type="number" id="depletion" min="0" max="100" value="50"></label>
+      <label>نمط الري<select id="mode">
+        <option value="actual">ريّاتي المسجلة</option>
+        <option value="scheduled">جدولة تلقائية (يُفترض تنفيذها)</option>
+        <option value="rainfed">بعلي</option>
+      </select></label>
+      <label>نظام الري<select id="system"></select></label>
+      <label class="wide" id="eventsBox">الريّات المنفذة (سطر لكل رية: التاريخ ثم الكمية الإجمالية مم)
+        <textarea id="events" rows="3" dir="ltr" placeholder="2026-11-20, 40"></textarea></label>
+    </div>
+
+    <h2>مصدر البيانات المناخية</h2>
+    <div class="choice">
+      <label><input type="radio" name="source" value="nasa" checked> 🛰️ بيانات ناسا الاستشعارية (مصححة)</label>
+      <label><input type="radio" name="source" value="station"> 🌡️ بيانات محطة حقيقية (ملف)</label>
+    </div>
+    <div class="grid" id="nasaBox">
+      <label>نوع الموقع<select id="siteType"><option value="protected">محمي</option><option value="ordinary" selected>عادي</option><option value="exposed">مكشوف</option></select></label>
+      <label>معامل رياح مقاس (اختياري)<input type="number" id="windFactor" step="0.01" min="0.1" max="3"></label>
+      <label>المطر<select id="rain"><option value="hybrid">هجين ناسا + CHIRPS (موصى به)</option><option value="nasa">ناسا الخام</option></select></label>
+    </div>
+    <div id="stationBox" hidden>
+      <input type="file" id="file" accept=".csv,.xlsx">
+      <button type="button" class="link" id="template">تنزيل قالب CSV</button>
+      <p class="hint">إلزامي: date, tmin, tmax. للإجهاد الضوئي: rs. للموازنة المائية: rain مع et0، أو rs وu2 (م/ث على ارتفاع 2 م) وrhmin وrhmax.</p>
+      <div id="fileStatus"></div>
+    </div>
+  </section>
+
+  <section class="card tab" id="forecaster">
+    <h2>التوقعات والإنذار المبكر — 10 أيام</h2>
+    <div class="grid">
+      <label>حد مراقبة الصقيع °م<input type="number" id="frostWatch" value="2" step="0.5"></label>
+      <label>حد خطر الصقيع °م<input type="number" id="frostDanger" value="0" step="0.5"></label>
+    </div>
+    <button class="primary" id="runForecast">جلب التوقعات</button>
+  </section>
+
+  <section class="card tab" id="analyzer" hidden>
+    <h2>تحليل فترة</h2>
+    <div class="grid">
+      <label>من<input type="date" id="start"></label>
+      <label>إلى<input type="date" id="end"></label>
+    </div>
+    <p class="hint">في بيانات المحطة تُستخدم فترة الملف كلها.</p>
+    <button class="primary" id="runAnalysis">تحليل</button>
+  </section>
+
+  <section class="card tab" id="about" hidden>
+    <h2>المنهجية والمعادلات المستخدمة</h2>
+    <p class="hint">كل المعادلات منفّذة في الشيفرة كما تُعرض هنا. الرموز: T درجة حرارة °م، Rs إشعاع شمسي MJ/م²/يوم، P مطر مم، z ارتفاع م.</p>
+
+    <details open><summary>1) الإجهاد الحراري</summary>
+<pre class="eq" dir="ltr">T̄ = (Tmin + Tmax) / 2
+
+S_h = 0                                      if  Topt,low ≤ T̄ ≤ Topt,high
+S_h = 1 − (T̄ − Tbase) / (Topt,low − Tbase)   if  Tbase < T̄ < Topt,low      (S_h = 1 when T̄ ≤ Tbase)
+S_h = (T̄ − Topt,high) / (Tmax − Topt,high)   if  Topt,high < T̄ < Tmax      (S_h = 1 when T̄ ≥ Tmax)</pre>
+      <p>حدود كل محصول (Tbase وTopt وTmax) من جدول محاصيل GCSAR. القيمة بين 0 (لا إجهاد) و1 (كامل).</p></details>
+
+    <details><summary>2) الإجهاد الضوئي</summary>
+<pre class="eq" dir="ltr">S_r = 1                            if  Rs ≤ 0.1
+S_r = (Low − Rs) / Low             if  Rs < Low
+S_r = min(1, (Rs − High) / High)   if  Rs > High
+S_r = 0                            otherwise</pre></details>
+
+    <details><summary>3) الإجهاد المائي (من الموازنة المائية)</summary>
+<pre class="eq" dir="ltr">S_w = 1 − Ks</pre>
+      <p>لا يُحسب من مطر اليوم الواحد: يأتي من رطوبة التربة في منطقة الجذور (القسم 9). يُهمل الماء من الإجهاد الكلي إذا تعذرت الموازنة، وتظهر رسالة بذلك.</p></details>
+
+    <details open><summary>4) الإجهاد الكلي والمستوى</summary>
+<pre class="eq" dir="ltr">S = 0.7 · max(S_h, S_r, S_w)  +  0.3 · (0.5·S_h + 0.3·S_r + 0.2·S_w)</pre><ul><li>المستوى: حتى 0.2 منخفض جداً، حتى 0.4 منخفض، حتى 0.6 متوسط، حتى 0.8 مرتفع، وفوقه شديد.</li><li>يوم الإجهاد: S أكبر من 0.4.</li><li>ملخص الفترة: يُحسب متوسط كل مكوّن ثم تُطبَّق المعادلة نفسها.</li></ul>
+      <p>العامل الأشد هو الحاكم (قانون الحد الأدنى لليبيغ) مع أثر خفيف للمتوسط المرجح. الأوزان قيم أولية تحتاج معايرة حقلية.</p></details>
+
+    <details><summary>5) التراكم الحراري GDD</summary>
+<pre class="eq" dir="ltr">T'min = max(Tmin, Tbase)      T'max = min(Tmax, Topt,high)
+GDD = max(0, (T'min + T'max)/2 − Tbase)          GDD التراكمي = مجموع GDD اليومي</pre>
+      <p>هذا المؤشر للعرض. أطوار النمو في الموازنة المائية تستخدم معاملات المحصول المحلية: أيام منذ الزراعة، أو GDD بحدّه الأعلى Tupper للقمح والشعير والذرة (FAO-56).</p></details>
+
+    <details open><summary>6) البخر-نتح المرجعي ET₀ (FAO-56 بنمان–مونتيث)</summary>
+<pre class="eq" dir="ltr">         0.408·Δ·(Rn − G) + γ · 900/(T+273) · u2 · (es − ea)
+ET₀ = ─────────────────────────────────────────────────────      G = 0
+                     Δ + γ·(1 + 0.34·u2)
+
+e°(T) = 0.6108 · exp(17.27·T / (T + 237.3))
+es = (e°(Tmax) + e°(Tmin)) / 2
+ea = e°(Tdew)                                   (NASA: dew point)
+ea = (e°(Tmin)·RHmax + e°(Tmax)·RHmin) / 200    (forecast / station: Eq. 17)
+Δ = 4098 · e°(T) / (T + 237.3)²           T = (Tmax + Tmin)/2
+γ = 0.000665 · P         P = 101.3 · ((293 − 0.0065·z) / 293)^5.26
+Rn = 0.77·Rs − Rnl
+Rnl = 4.903e-9 · (Tmax,K⁴ + Tmin,K⁴)/2 · (0.34 − 0.14·√ea) · (1.35·Rs/Rso − 0.35)
+Rso = (0.75 + 2e-5·z) · Ra          Ra: extraterrestrial radiation (Eq. 21)
+NASA-corrected data:  0.25 ≤ Rs/Rso ≤ 1.0</pre>
+      <p>اختُبرت المعادلة على المثال 18 من FAO-56 (أوكل، 6 تموز): 3.88 مم/يوم مقابل 3.9 المنشورة.</p></details>
+
+    <details open><summary>7) تصحيح بيانات ناسا (منهجية بحث النشابية)</summary>
+<pre class="eq" dir="ltr">c(d) = a0 + a1·cos(ω·d) + b1·sin(ω·d) + a2·cos(2ω·d) + b2·sin(2ω·d)        ω = 2π/365.25,  d = day of year
+
+additive  (Tmax, Tmin, Tdew):   x_corrected = x_NASA + c(d)          then  Tdew ≤ Tmin
+multiplicative (Rs, u2):        x_corrected = x_NASA × c(d)
+wind without a cell equation:   u2 = u2,NASA × f
+
+U = √( base² + wind² )
+  base = cell monthly ET₀ RMSE (level 3) | 0.5 regional (level 2) | 0.8 raw (level 1)     [mm/day]
+  wind = (default-factor uncertainty %) × aerodynamic term of ET₀</pre><ul><li>الرمز f: معامل الرياح حسب نوع الموقع (محمي أو عادي أو مكشوف) أو معامل مقاس.</li><li>الرمز U: هامش خطأ ET₀ اليومي المعروض في الجدول.</li></ul>
+      <p>الترتيب ثابت: تُصحَّح كل المدخلات ثم يُعاد حساب ET₀، ولا يُصحَّح ET₀ وحده. المستويات: 3 معادلة خلية فيها محطة مرجعية، 2 معادلة إقليمية، 1 ناسا خام مع معامل رياح.</p></details>
+
+    <details><summary>8) المطر الهجين (ناسا + CHIRPS)</summary>
+<pre class="eq" dir="ltr">P_day = P_NASA,day × CHIRPS_month(site) / NASA_month(cell)</pre><ul><li>إذا كان مجموع ناسا للشهر أقل من 1 مم يبقى خاماً.</li><li>إذا لم يصدر CHIRPS للشهر أو كان شهر ناسا ناقصاً: يبقى ناسا خاماً ويُعلَّم «مؤقت».</li></ul>
+      <p>تدفع المعادلة توقيت أيام المطر من ناسا ومجموعه الشهري من CHIRPS. في الشرق والبادية والمرتفعات فوق 900 م الدقة أقل، ويُفضَّل مطر مقاس.</p></details>
+
+    <details open><summary>9) الموازنة المائية في منطقة الجذور (FAO-56، الفصل 8)</summary>
+<pre class="eq" dir="ltr">TAW = 1000 · (θFC − θWP) · Zr
+p   = p_table + 0.04 · (5 − ETc)               clamped to [0.1, 0.8]
+RAW = p · TAW
+Ks  = 1                                        if  Dr ≤ RAW
+Ks  = (TAW − Dr) / ((1 − p) · TAW)             if  Dr > RAW
+ETc = Kc · ET₀            ETc,adj = Ks · ETc
+
+Dr,i = Dr,i−1 − (P − RO) − I + ETc,adj + DP        (Dr ≤ TAW)
+
+Runoff (SCS):  S = 25400/CN − 254,  Ia = 0.2·S
+               RO = (P − Ia)² / (P + 0.8·S)  if P > Ia,  else 0
+Root depth:    Zr = Zr,min + (Zr,max − Zr,min) · min(1, clock / devEnd)
+Kc climate adjustment (non-local crops):
+               Kc = Kc,table + (0.04·(u2 − 2) − 0.004·(RHmin − 45)) · (h/3)^0.3
+Scheduled irrigation:  when Dr ≥ p·TAW  →  next day  I_net = min(Dr, I_max),   I_gross = I_net / Ea</pre><ul><li>الرموز: Dr استنزاف منطقة الجذور، TAW الماء المتاح، RAW الماء السهل الاستخدام، Ks معامل الإجهاد، RO الجريان، DP الرشح العميق، Ea كفاءة الري، I_max أقصى عمق صافٍ للنظام.</li><li>منحنى Kc بأربعة أطوار: ثابت Kc,ini ثم خطي حتى Kc,mid ثم ثابت ثم خطي حتى Kc,end. الساعة (clock) أيام منذ الزراعة أو GDD حسب المحصول.</li></ul>
+      <p>مطر التوقع يدخل كاملاً إذا بلغ احتماله 60% وإلا يُهمل. نقص رطوبة التربة عند الزراعة يُدخله المستخدم. المحرك منقول من منصة الري ويُغلق ميزان الكتلة بخطأ صفري في اختباراتها.</p></details>
+
+    <details><summary>10) إنذارات الطقس</summary>
+<pre class="eq" dir="ltr">frost danger:   Tmin ≤ T_danger   (default 0 °C)
+frost watch:    Tmin ≤ T_watch    (default 2 °C)
+heat danger:    Tmax ≥ Tmax,crop
+heat warning:   Tmax > Topt,high
+heat wave:      ≥ 3 consecutive days with Tmax > Topt,high</pre>
+      <p>حدا الصقيع عامّان لا يراعيان طور المحصول (الأزهار أحسّ من الأوراق). عدّلهما حسب المحصول.</p></details>
+
+    <details><summary>11) المصادر وحدود الاستخدام</summary>
+      <ul>
+        <li>FAO Irrigation and Drainage Paper 56 (Allen وآخرون 1998)، وبيانات NASA POWER (مجتمع AG)، وCHIRPS v3، وتوقعات Open-Meteo.</li>
+        <li>التوقعات بعد اليوم الخامس ضعيفة الدقة. مواقع المحافظات والمناطق نقاط تمثيلية، فاستخدم إحداثيات حقلك وارتفاعه للدقة.</li>
+        <li>أداة دعم قرار بحثية: عاير حدود المحاصيل والأوزان حقلياً قبل الاعتماد التشغيلي.</li>
+      </ul></details>
+  </section>
+
+  <p><button type="button" class="link" id="check">🔌 فحص الاتصال</button></p>
+  <div id="checkResult"></div>
+  <div id="status" role="status"></div>
+  <div id="results"></div>
+</main>
+<footer>تطوير: د.م. أيمن حجازي — دائرة بحوث الموارد الطبيعية — GCSAR</footer>
+
+<script>
+/* GCSAR.Fao56 — FAO-56 reference evapotranspiration and climate helpers.
+ * Pure functions, no DOM. Mirrors the future C# class  GCSAR.Irrigation.Core.Fao56.
+ * Equation numbers: Allen et al. (1998), FAO Irrigation and Drainage Paper 56.
+ * Validated: FAO-56 Example 18 (Uccle, 6 July) → ET0 = 3.88 mm/day (published 3.9).
+ */
+(function (root) {
+  'use strict';
+  const G = root.GCSAR = root.GCSAR || {};
+
+  const num = v => (v === null || v === undefined || v === '' ? null : (Number.isFinite(+v) ? +v : null));
+
+  /** Saturation vapour pressure e°(T) [kPa] — Eq. 11 */
+  const e0 = T => 0.6108 * Math.exp(17.27 * T / (T + 237.3));
+
+  /** Wind speed at 2 m from height z [m] — Eq. 47 (log profile, short grass) */
+  function wind2m(u, z) {
+    if (!Number.isFinite(u)) return null;
+    if (!Number.isFinite(z) || z <= 0 || Math.abs(z - 2) < 0.01) return u;
+    return u * 4.87 / Math.log(67.8 * z - 5.42);
+  }
+
+  /** Day of year 1..366 (local calendar date) */
+  function doy(d) { return (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 86400000; }
+
+  /** Daily FAO-56 Penman–Monteith ET0 [mm/day] — Eq. 6, G = 0 (Eq. 42).
+   * rec: Tmin_C, Tmax_C, WindSpeed_m_s, WindHeight_m, SolarRadiation_MJ_m2_day,
+   *      RHmin_pct+RHmax_pct | DewPoint_C | RHmean_pct  (priority in that order)
+   * meta: Latitude, Elevation_m, WindHeight_m;  date: JS Date */
+  function et0FromRecord(rec, meta, date) {
+    const Tmin = num(rec.Tmin_C), Tmax = num(rec.Tmax_C), u = num(rec.WindSpeed_m_s),
+      zh = num(rec.WindHeight_m) || num(meta.WindHeight_m) || 2, Rs = num(rec.SolarRadiation_MJ_m2_day),
+      z = num(meta.Elevation_m), lat = num(meta.Latitude), d = date;
+    if ([Tmin, Tmax, u, Rs, z, lat].some(v => v === null) || !d) return { et0: null, reason: 'نقص بيانات أساسية' };
+    const T = (Tmin + Tmax) / 2, es = (e0(Tmax) + e0(Tmin)) / 2;                 // Eq. 9, 12
+    let ea = null, humMethod = '';
+    const rhmin = num(rec.RHmin_pct), rhmax = num(rec.RHmax_pct), rhmean = num(rec.RHmean_pct), td = num(rec.DewPoint_C);
+    if (rhmin !== null && rhmax !== null) { ea = (e0(Tmin) * rhmax / 100 + e0(Tmax) * rhmin / 100) / 2; humMethod = 'RHmin/RHmax'; } // Eq. 17
+    else if (td !== null) { ea = e0(td); humMethod = 'Tdew'; }                                                                 // Eq. 14
+    else if (rhmean !== null) { ea = es * rhmean / 100; humMethod = 'RHmean approx'; }                                         // Eq. 19
+    else return { et0: null, reason: 'الرطوبة غير كافية' };
+    const delta = 4098 * e0(T) / Math.pow(T + 237.3, 2);                          // Eq. 13
+    const P = 101.3 * Math.pow((293 - 0.0065 * z) / 293, 5.26), gamma = 0.000665 * P; // Eq. 7, 8
+    const J = doy(d), phi = lat * Math.PI / 180;
+    const dr = 1 + 0.033 * Math.cos(2 * Math.PI * J / 365);                       // Eq. 23
+    const sd = 0.409 * Math.sin(2 * Math.PI * J / 365 - 1.39);                    // Eq. 24
+    const ws = Math.acos(Math.max(-1, Math.min(1, -Math.tan(phi) * Math.tan(sd)))); // Eq. 25
+    const Ra = (24 * 60 / Math.PI) * 0.0820 * dr * (ws * Math.sin(phi) * Math.sin(sd) + Math.cos(phi) * Math.cos(sd) * Math.sin(ws)); // Eq. 21
+    const Rso = (0.75 + 2e-5 * z) * Ra;                                           // Eq. 37
+    const Rns = 0.77 * Rs;                                                        // Eq. 38 (albedo 0.23)
+    const ratio = Rso > 0 ? Math.max(0, Math.min(1, Rs / Rso)) : 1;
+    const cloud = Math.max(0.05, Math.min(1, 1.35 * ratio - 0.35));
+    const Rnl = 4.903e-9 * (Math.pow(Tmax + 273.16, 4) + Math.pow(Tmin + 273.16, 4)) / 2 * (0.34 - 0.14 * Math.sqrt(Math.max(ea, 0))) * cloud; // Eq. 39
+    const Rn = Rns - Rnl;                                                         // Eq. 40
+    const u2 = wind2m(u, zh);
+    const et = (0.408 * delta * Rn + gamma * (900 / (T + 273)) * u2 * (es - ea)) / (delta + gamma * (1 + 0.34 * u2)); // Eq. 6
+    return { et0: Math.max(0, et), u2, humMethod, Ra, Rn, es, ea };
+  }
+
+  /** Daily minimum relative humidity [%] — measured, or estimated from Tdew and Tmax
+   * (FAO-56 Eq. 63 basis: RHmin ≈ 100·e°(Tdew)/e°(Tmax)). */
+  function rhMin(rec) {
+    const r = num(rec.RHmin_pct); if (r !== null) return r;
+    const td = num(rec.DewPoint_C), tx = num(rec.Tmax_C);
+    if (td !== null && tx !== null) return Math.min(100, 100 * e0(td) / e0(tx));
+    return null;
+  }
+
+  /** Climatic adjustment of Kc mid / Kc end — Eq. 62 (and Eq. 65 for Kc end ≥ 0.45).
+   * u2 limited to 1–6 m/s, RHmin to 20–80 %, h = mean crop height [m]. */
+  function kcClimateAdjust(kcTab, u2, rhmin, h) {
+    if (!Number.isFinite(u2) || !Number.isFinite(rhmin)) return kcTab;
+    const u = Math.max(1, Math.min(6, u2)), rh = Math.max(20, Math.min(80, rhmin));
+    return kcTab + (0.04 * (u - 2) - 0.004 * (rh - 45)) * Math.pow(h / 3, 0.3);
+  }
+
+  G.Fao56 = { e0, wind2m, doy, et0FromRecord, rhMin, kcClimateAdjust, num };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* GCSAR.Crops — crop parameter library (FAO-56 initial values, to be calibrated locally).
+ * Mirrors the future C# class  GCSAR.Irrigation.Core.CropLibrary  (and the CropParameters record).
+ *
+ * Stage boundaries are expressed in thermal time (GDD, °C·day from sowing) instead of days,
+ * so the FAO-56 four-stage Kc curve follows the season's actual temperature (decision in the
+ * methodology guide: phenology drives Kc, Zr and p). The GDD boundaries below are INITIAL
+ * test values derived from the platform's phenology presets; calibrate per variety/region.
+ *
+ * Sources:  Kc — FAO-56 Table 12;  Zr max, p — Table 22;  h — Table 12;  Ky — FAO-33.
+ */
+(function (root) {
+  'use strict';
+  const G = root.GCSAR = root.GCSAR || {};
+
+  const CROPS = {
+    wheat: {
+      key: 'wheat', name: 'قمح — FAO-56 بأطوار حرارية', sowMonthDay: '11-20',
+      kcIni: 0.70,   // Table 12: winter wheat, non-frozen soils (Syrian winter rains wet the surface often)
+      kcMid: 1.15, kcEnd: 0.30, h: 1.0,
+      zrMin: 0.20, zrMax: 1.50,   // Table 22: 1.5–1.8 m; lower bound used (calibrate to soil depth)
+      p: 0.55,                    // Table 22 (for ETc ≈ 5 mm/day; adjusted daily)
+      ky: 1.05,                   // FAO-33 winter wheat, whole season
+      tbase: 0, tupper: null,
+      // Derived from NASA POWER, Salamiyah cell, sowing 20 Nov 2025, at typical Syrian wheat dates:
+      // tillering ~31 Dec (548), full cover ~5 Apr (1597), senescence ~5 May (2098), maturity ~1 Jun (2640).
+      // → stage lengths ≈ 41/95/30/27 days (FAO-56 Table 11, Mediterranean winter wheat: 30/140/40/30).
+      gdd: { iniEnd: 550, devEnd: 1600, midEnd: 2100, lateEnd: 2600 },
+      note: 'حدود الأطوار مشتقة من موسم 2025/26 في سلمية (NASA POWER، زراعة 20 تشرين الثاني): الإشطاء ≈ نهاية كانون الأول، التغطية الكاملة ≈ أوائل نيسان، بداية الشيخوخة ≈ أوائل أيار، النضج ≈ أوائل حزيران. تُعاير بأرصاد فينولوجية حقلية.'
+    },
+    barley: {
+      key: 'barley', name: 'شعير — FAO-56 بأطوار حرارية', sowMonthDay: '11-15',
+      kcIni: 0.70, kcMid: 1.15, kcEnd: 0.25, h: 1.0,
+      zrMin: 0.20, zrMax: 1.20, p: 0.55, ky: null,
+      tbase: 0, tupper: null,
+      gdd: { iniEnd: 500, devEnd: 1450, midEnd: 1900, lateEnd: 2350 },   // ≈ two weeks earlier than wheat
+      note: 'Kc ini مأخوذ مثل القمح الشتوي لنظام الأمطار الشتوية؛ حدود الأطوار أبكر من القمح بنحو أسبوعين. تُعاير محلياً.'
+    },
+    maize: {
+      key: 'maize', name: 'ذرة صفراء (حبية) — FAO-56 بأطوار حرارية', sowMonthDay: '04-15',
+      kcIni: 0.30, kcMid: 1.20, kcEnd: 0.35, h: 2.0,
+      zrMin: 0.20, zrMax: 1.30, p: 0.55, ky: 1.25,
+      tbase: 10, tupper: 30,
+      gdd: { iniEnd: 200, devEnd: 750, midEnd: 1300, lateEnd: 1800 },
+      note: 'Kc end = 0.35 للحصاد الجاف للحبوب (0.60 للحصاد الرطب).'
+    }
+  };
+
+  // ---------- Local Syrian crop coefficients (Annex 1: field and vegetable crops; Annex 2: fruit trees), proposed for CROPWAT.
+  // These crops use DAY-based FAO-56 stages (stageDays = [L1, L2, L3, L4]) — the form in which the annex gives them —
+  // and their Kc values are LOCAL (kcLocal: true), so the FAO-56 Eq. 62 climatic adjustment is NOT applied to them.
+  // Root depth: the annex range is used through its mid-point (zrMax); zrMin = 0.15 m for annuals, = zrMax for trees.
+  // p: FAO-56 Table 22 (not given in the annex); h: FAO-56 Table 12 (only informative here).
+  // Trees: the annex gives no start of the growing season; growthStart below is an ASSUMPTION to be set locally.
+  const L = (key, name, group, ki, km, ke, sow, win, days, zr, p, h, tbase, note) => ({
+    key, name, group, kcIni: ki, kcMid: km, kcEnd: ke, kcLocal: true, h, zrMin: Math.min(0.15, zr), zrMax: zr, p, ky: null,
+    tbase, tupper: null, stageDays: days, gdd: null, sowMonthDay: sow, sowWindow: win, source: 'local-annex',
+    note: note || `معاملات محلية سورية (الملحق ${group === 'الأشجار المثمرة' ? 2 : 1})${win ? `، موعد الزراعة المقترح ${win}` : ''}. الأطوار بالأيام ${days.join('/')} يوماً. لا يُطبَّق تعديل Kc المناخي لأن القيم محلية.` });
+  const T = (key, name, ki, km, ke, days, zr, p, start, startAr) => ({ ...L(key, name, 'الأشجار المثمرة', ki, km, ke, start, '', days, zr, p, null, 10,
+    `معاملات محلية سورية (الملحق 2)، فترة النمو ${days.reduce((a, b) => a + b, 0)} يوماً بأطوار ${days.join('/')}. بداية موسم النمو ${startAr} افتراض يُضبط محلياً (الملحق لا يحددها). لا يُطبَّق تعديل Kc المناخي لأن القيم محلية.`),
+    zrMin: zr, perennial: true });
+  const W = 'النجيليات والبقوليات', S = 'المحاصيل الصيفية', F = 'المحاصيل العلفية', M = 'المحاصيل الطبية والنباتات العطرية', V = 'المحاصيل الشتوية';
+  const LOCAL = [
+    L('wheat_l', 'قمح — معاملات محلية', W, 0.40, 1.06, 0.82, '11-15', '15/11–15/12', [15, 30, 35, 100], 0.675, 0.55, 1.0, 0),
+    L('barley_l', 'شعير — معاملات محلية', W, 0.40, 1.05, 0.72, '11-15', '15/11–15/12', [15, 30, 35, 100], 0.675, 0.55, 1.0, 0),
+    L('chickpea', 'حمص', W, 0.40, 1.05, 0.30, '12-15', '15/12–15/1', [20, 30, 40, 20], 0.525, 0.50, 0.4, 0),
+    L('lentil', 'عدس', W, 0.42, 1.02, 0.41, '12-15', '15/12–15/1', [20, 30, 60, 40], 0.525, 0.50, 0.5, 0),
+    L('fababean_green', 'فول أخضر', W, 0.50, 1.10, 0.80, '01-15', '15/1–15/2', [20, 30, 35, 15], 0.525, 0.45, 0.8, 0),
+    L('tomato', 'بندورة', S, 0.50, 1.10, 0.58, '03-01', '1/3–15/4', [30, 40, 45, 30], 0.525, 0.40, 0.6, 10),
+    L('eggplant', 'باذنجان', S, 0.50, 1.05, 0.75, '03-01', '1/3–15/4', [30, 45, 45, 40], 0.525, 0.45, 0.8, 10),
+    L('pepper', 'فليفلة', S, 0.40, 1.01, 0.65, '03-01', '1/3–15/4', [30, 40, 45, 30], 0.525, 0.30, 0.7, 10),
+    L('cucumber', 'خيار', S, 0.60, 1.00, 0.70, '04-01', '1/4–15/5', [20, 30, 40, 15], 0.525, 0.50, 0.3, 10),
+    L('tobacco', 'تبغ', S, 0.35, 1.06, 0.75, '04-01', '1/4–30/4', [20, 55, 55, 25], 0.60, 0.50, 1.2, 10),
+    L('bean', 'فاصولياء', S, 0.60, 1.06, 0.50, '05-01', '1/5–31/5', [20, 50, 55, 15], 0.60, 0.45, 0.4, 10),
+    L('cotton', 'قطن', S, 0.40, 1.15, 0.85, '04-01', '1/4–30/4', [35, 35, 60, 20], 0.675, 0.65, 1.3, 12),
+    L('watermelon', 'بطيخ', S, 0.40, 1.00, 0.75, '04-01', '1/4–15/5', [20, 30, 30, 30], 0.60, 0.40, 0.4, 10),
+    L('sugarbeet', 'شوندر سكري', S, 0.40, 1.10, 0.60, '04-15', '15/4–15/5', [25, 35, 50, 50], 0.675, 0.55, 0.5, 3),
+    L('maize_l', 'ذرة — معاملات محلية', F, 0.45, 1.01, 0.95, '05-01', '1/5–30/5', [30, 40, 40, 30], 0.60, 0.55, 2.0, 10),
+    L('groundnut', 'فول سوداني', F, 0.40, 1.02, 0.63, '04-01', '1/4–30/4', [35, 45, 35, 25], 0.60, 0.50, 0.4, 10),
+    L('sunflower', 'عباد الشمس', F, 0.35, 1.05, 0.60, '05-15', '15/5', [15, 45, 45, 15], 0.60, 0.45, 2.0, 8),
+    L('soybean', 'فول صويا', F, 0.40, 1.13, 0.87, '05-15', '15/5', [20, 35, 50, 25], 0.60, 0.50, 0.75, 10),
+    L('sorghum', 'ذرة بيضاء', F, 0.40, 1.15, 0.55, '05-15', '15/5', [30, 35, 40, 35], 0.60, 0.55, 1.5, 10),
+    L('anise', 'يانسون', M, 0.31, 1.00, 0.75, '02-01', '1/2–15/3', [18, 55, 45, 15], 0.525, 0.50, 0.6, 5),
+    L('cumin', 'كمون', M, 0.40, 1.00, 0.75, '02-01', '1/2–15/3', [20, 60, 50, 20], 0.525, 0.50, 0.4, 5),
+    L('sesame', 'سمسم', M, 0.70, 0.95, 0.70, '04-15', '15/4–15/5', [40, 35, 35, 10], 0.525, 0.60, 1.0, 12),
+    L('beet_autumn', 'شوندر خريفي', V, 0.50, 0.95, 0.70, '12-01', '1/12–15/1', [25, 35, 60, 45], 0.60, 0.50, 0.4, 3),
+    L('garlic', 'ثوم', V, 0.60, 0.85, 0.70, '02-01', '1/2–15/3', [15, 45, 45, 15], 0.525, 0.30, 0.3, 0),
+    L('carrot', 'جزر', V, 0.70, 1.05, 0.95, '12-01', '1/12–15/1', [25, 35, 60, 20], 0.60, 0.35, 0.3, 3),
+    L('lettuce', 'خس', V, 0.70, 1.00, 0.95, '11-01', '1/11–1/2', [20, 30, 30, 25], 0.525, 0.30, 0.3, 2),
+    L('spinach', 'سبانخ', V, 0.50, 0.95, 0.75, '11-01', '1/11–1/2', [20, 20, 25, 20], 0.525, 0.20, 0.3, 2),
+    L('potato', 'بطاطا', V, 0.50, 1.20, 0.75, '12-15', '15/12–15/1', [30, 35, 50, 25], 0.60, 0.35, 0.6, 2),
+    L('cabbage', 'ملفوف', V, 0.70, 1.05, 0.90, '11-01', '1/11–1/2', [40, 60, 50, 15], 0.45, 0.45, 0.4, 0),
+    L('onion', 'بصل', V, 0.45, 1.05, 0.80, '12-15', '15/12–15/1', [20, 35, 70, 25], 0.525, 0.30, 0.4, 0),
+    T('pear', 'إجاص', 0.48, 0.98, 0.60, [30, 45, 40, 50], 0.75, 0.50, '03-01', '1 آذار'),
+    T('peach', 'دراق', 0.49, 0.97, 0.59, [30, 50, 45, 40], 0.70, 0.50, '03-01', '1 آذار'),
+    T('apricot', 'مشمش', 0.49, 0.94, 0.56, [30, 60, 30, 45], 0.70, 0.50, '03-01', '1 آذار'),
+    T('apple', 'تفاح', 0.49, 0.94, 0.63, [30, 60, 60, 30], 0.75, 0.50, '03-15', '15 آذار'),
+    T('olive', 'زيتون', 0.67, 0.81, 0.72, [65, 50, 60, 30], 0.90, 0.65, '03-01', '1 آذار'),
+    T('grape', 'كرمة', 0.45, 1.08, 0.75, [35, 50, 60, 30], 0.90, 0.45, '03-15', '15 آذار'),
+    T('pistachio', 'فستق حلبي', 0.44, 0.95, 0.49, [45, 45, 60, 25], 0.75, 0.40, '03-15', '15 آذار'),
+    T('mandarin', 'حمضيات — يوسفي', 0.60, 1.20, 0.80, [40, 80, 75, 25], 0.75, 0.50, '02-15', '15 شباط'),
+    T('citrus_local', 'حمضيات محلية', 0.55, 0.89, 0.80, [40, 80, 75, 25], 0.75, 0.50, '02-15', '15 شباط'),
+    T('grapefruit', 'غريب فروت', 0.52, 1.10, 0.71, [40, 80, 75, 25], 0.75, 0.50, '02-15', '15 شباط'),
+    T('navel', 'برتقال أبو صرة', 0.48, 1.10, 0.69, [40, 80, 75, 25], 0.75, 0.50, '02-15', '15 شباط'),
+    T('meyer_lemon', 'حامض ماير', 0.51, 1.14, 0.87, [40, 80, 75, 25], 0.75, 0.50, '02-15', '15 شباط'),
+    T('poplar', 'حور', 0.45, 1.00, 0.52, [35, 75, 75, 40], 0.90, 0.50, '03-01', '1 آذار'),
+    T('almond', 'لوز', 0.50, 0.90, 0.65, [40, 40, 50, 30], 0.75, 0.40, '02-15', '15 شباط'),
+    T('pomegranate', 'رمان', 0.50, 0.95, 0.65, [30, 65, 55, 35], 0.75, 0.50, '03-15', '15 آذار'),
+    T('pine', 'صنوبر', 0.30, 0.67, 0.50, [30, 90, 90, 30], 0.90, 0.70, '03-01', '1 آذار'),
+    T('date_palm', 'نخيل', 0.80, 0.98, 0.70, [33, 100, 33, 100], 0.90, 0.50, '03-01', '1 آذار')
+  ];
+  LOCAL.forEach(c => { CROPS[c.key] = c; });
+  const GROUP_FAO = 'محاصيل FAO-56 بأطوار حرارية (معايرة سلمية)';
+  ['wheat', 'barley', 'maize'].forEach(k => { CROPS[k].group = GROUP_FAO; });
+  const GROUPS = [GROUP_FAO, W, S, F, M, V, 'الأشجار المثمرة'];
+
+  /** Deep copy so UI edits never mutate the library */
+  function get(key) { return JSON.parse(JSON.stringify(CROPS[key])); }
+
+  G.Crops = { CROPS, get, keys: Object.keys(CROPS), GROUPS };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* GCSAR.Soils — soil water characteristics and irrigation system efficiencies.
+ * Mirrors the future C# class  GCSAR.Irrigation.Core.SoilLibrary.
+ * θFC, θWP [m³/m³]: mid-points of the ranges in FAO-56 Table 19 (replace with measured values when available).
+ * CN: SCS curve number, antecedent condition II, cultivated land — indicative by hydrologic group.
+ */
+(function (root) {
+  'use strict';
+  const G = root.GCSAR = root.GCSAR || {};
+
+  const SOILS = {
+    sand:            { name: 'رملية',              thetaFC: 0.12,  thetaWP: 0.045, cn: 67 },
+    loamySand:       { name: 'رملية لومية',        thetaFC: 0.15,  thetaWP: 0.065, cn: 72 },
+    sandyLoam:       { name: 'لومية رملية',        thetaFC: 0.23,  thetaWP: 0.11,  cn: 75 },
+    loam:            { name: 'لومية',              thetaFC: 0.25,  thetaWP: 0.12,  cn: 78 },
+    siltLoam:        { name: 'لومية سلتية',        thetaFC: 0.29,  thetaWP: 0.15,  cn: 80 },
+    silt:            { name: 'سلتية',              thetaFC: 0.32,  thetaWP: 0.17,  cn: 80 },
+    siltyClayLoam:   { name: 'لومية طينية سلتية',  thetaFC: 0.335, thetaWP: 0.205, cn: 83 },
+    siltyClay:       { name: 'طينية سلتية',        thetaFC: 0.36,  thetaWP: 0.23,  cn: 85 },
+    clay:            { name: 'طينية',              thetaFC: 0.36,  thetaWP: 0.22,  cn: 85 }
+  };
+
+  // Typical application efficiency Ea (fraction of applied water stored in the root zone) and the largest
+  // NET depth one irrigation normally applies (maxNetMm). INITIAL planning values — replace with the station's practice:
+  //  surface:   furrow/basin sets usually apply 60–100 mm gross; 80 mm net is a practical upper bound on medium soils
+  //  sprinkler: limited by soil intake rate and set time; 30–50 mm net per set is common for field crops
+  //  drip:      high-frequency, small applications; 15–25 mm net per irrigation
+  const SYSTEMS = {
+    surface:   { name: 'ري سطحي (أثلام/أحواض)', ea: 0.60, maxNetMm: 80 },
+    sprinkler: { name: 'ري بالرذاذ',             ea: 0.75, maxNetMm: 45 },
+    drip:      { name: 'ري بالتنقيط',            ea: 0.90, maxNetMm: 20 }
+  };
+
+  /** Total available water in the root zone [mm] — FAO-56 Eq. 82 */
+  const taw = (thetaFC, thetaWP, zr) => 1000 * (thetaFC - thetaWP) * zr;
+
+  G.Soils = { SOILS, SYSTEMS, taw };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* GCSAR.WaterBalance — daily root-zone soil water balance and irrigation scheduling (FAO-56 Ch. 8, single Kc).
+ * Mirrors the future C# class  GCSAR.Irrigation.Core.WaterBalanceEngine.
+ *
+ * Daily balance (Eq. 85, CR = 0):   Dr,i = Dr,i-1 − (P − RO)i − Ii + ETc,adj,i + DPi
+ * Stress (Eq. 84):                  Ks = 1 if Dr ≤ RAW, else (TAW − Dr)/((1 − p)·TAW)
+ * TAW (Eq. 82), RAW (Eq. 83), p adjusted for ETc (Table 22 footnote): p = p_tab + 0.04·(5 − ETc)
+ *
+ * Declared conventions (methodology guide: one convention, no double counting):
+ *  - Rain enters as P − RO, with RO from the SCS curve-number method (daily, AMC II). No separate Peff.
+ *  - Thermal-time phenology: stages, Kc curve and root depth are driven by GDD from sowing.
+ *  - Growing root zone: the soil below the roots (down to Zr,max) is a second store with its own
+ *    depletion Dsub. When roots deepen by ΔZr, the new slice brings its share of Dsub into Dr
+ *    (Dr is NOT left unchanged — guide §9.2). Deep percolation from the root zone first refills
+ *    Dsub; only the excess leaves the profile. The two stores together conserve mass, and the
+ *    summary reports the closure error.
+ *  - Ks is computed from Dr at the start of the day (end of the previous day), as in FAO-56.
+ */
+(function (root) {
+  'use strict';
+  const G = root.GCSAR = root.GCSAR || {};
+  const F = () => G.Fao56;
+
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const parseDate = s => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d, 12); };   // noon: safe across daylight-saving changes
+
+  /** Daily growing degree-days (average method, optional upper cutoff) */
+  function gdd(tmin, tmax, tbase, tupper) {
+    if (!Number.isFinite(tmin) || !Number.isFinite(tmax)) return 0;
+    if (Number.isFinite(tupper)) { tmin = Math.min(tmin, tupper); tmax = Math.min(tmax, tupper); }
+    return Math.max(0, (tmin + tmax) / 2 - tbase);
+  }
+
+  /** FAO-56 stage (0 initial, 1 development, 2 mid, 3 late, 4 after harvest) from cumulative GDD */
+  function stageOf(g, s) { return g < s.iniEnd ? 0 : g < s.devEnd ? 1 : g < s.midEnd ? 2 : g < s.lateEnd ? 3 : 4; }
+  const STAGE_NAMES = ['أولي', 'تطور', 'منتصف الموسم', 'نهاية الموسم', 'بعد الحصاد'];
+
+  /** Four-stage Kc curve interpolated in thermal time (FAO-56 Fig. 25, Eq. 66 with GDD in place of days) */
+  function kcAt(g, c, kcMid, kcEnd, lim) {
+    const s = lim || c.gdd;
+    if (g < s.iniEnd) return c.kcIni;
+    if (g < s.devEnd) return c.kcIni + (kcMid - c.kcIni) * (g - s.iniEnd) / (s.devEnd - s.iniEnd);
+    if (g < s.midEnd) return kcMid;
+    if (g < s.lateEnd) return kcMid + (kcEnd - kcMid) * (g - s.midEnd) / (s.lateEnd - s.midEnd);
+    return kcEnd;
+  }
+
+  /** Root depth: linear in thermal time from Zr,min at sowing to Zr,max at end of development (full cover) */
+  function zrAt(g, c, lim) { return c.zrMin + (c.zrMax - c.zrMin) * clamp(g / (lim || c.gdd).devEnd, 0, 1); }
+
+  /** SCS curve-number runoff [mm] for daily rain P [mm] */
+  function runoffSCS(P, cn) {
+    if (!(P > 0) || !(cn > 0) || cn >= 100) return 0;
+    const S = 25400 / cn - 254, Ia = 0.2 * S;
+    return P > Ia ? (P - Ia) * (P - Ia) / (P + 0.8 * S) : 0;
+  }
+
+  /**
+   * Run a season.
+   * input = {
+   *   crop:  CropParameters (see crops.js),
+   *   soil:  { thetaFC, thetaWP, cn, initialDepletionFrac, subsoilDepletionFrac },
+   *   irrigation: { mode: 'scheduled'|'actual'|'rainfed', efficiency, triggerFrac|null (null = RAW i.e. p), events:[{date,grossMm}],
+   *                 maxNetMm|null (largest net depth one irrigation can apply; null = refill to FC),
+   *                 forecastRainProbMin (%; forecast rain counts only when its probability ≥ this, default 60) },
+   *   rain?: { source: 'gauge'|'listed', events:[{date, mm}] } (measured field rain, see below),
+   *   sowingDate: 'YYYY-MM-DD', endDate: 'YYYY-MM-DD', maturityDate?: 'YYYY-MM-DD' (observed; overrides GDD harvest),
+   *   weather: [{ date, tmin, tmax, et0, rain, u2, rhmin, kind, rainProb, weak, et0Unc }]
+ *            weak: low-skill forecast day (days 6–7 ahead): shown, but it does not by itself raise the 'soon' alert
+ *            et0Unc: ET0 error band [mm/day] of that day (tools/om_eval evaluation)
+   *            u2, rhmin optional (Kc climate adjustment); kind: 'obs' (default) | 'model' (recent analysis) | 'forecast'
+   * }
+   * Forecast days continue the same balance; their totals are reported separately (summary = observed + model days only).
+   * returns { days:[DailyBalance], summary, recommendation, kcMidAdj, kcEndAdj }
+   */
+  function run(input) {
+    const c = input.crop, soil = input.soil, irr = input.irrigation || { mode: 'rainfed' };
+    const t0 = parseDate(input.sowingDate), t1 = parseDate(input.endDate);
+    if (!(t1 >= t0)) throw new Error('تاريخ نهاية المحاكاة يجب ألا يسبق تاريخ الزراعة');
+    const wx = new Map(input.weather.map(w => [String(w.date).slice(0, 10), w]));
+    const dTheta = soil.thetaFC - soil.thetaWP;
+    if (!(dTheta > 0)) throw new Error('θFC يجب أن يكون أكبر من θWP');
+    const ea = clamp(irr.efficiency || 1, 0.3, 1);
+    const events = new Map((irr.events || []).map(e => [String(e.date).slice(0, 10), +e.grossMm || 0]));
+    const maxNet = Number.isFinite(irr.maxNetMm) && irr.maxNetMm > 0 ? irr.maxNetMm : Infinity;
+    const probMin = Number.isFinite(irr.forecastRainProbMin) ? irr.forecastRainProbMin : 60;
+    // measured field rain (rain gauge). Gridded rain (NASA POWER) is often unreliable at field scale, so:
+    //  'gauge'  — the gauge is THE rain source from its first to its last entry; days without an entry = 0 mm
+    //  'listed' — only the listed days replace the gridded value
+    // forecast days are never overridden (no measurement exists yet)
+    const rr = input.rain || {}, rainObs = new Map((rr.events || []).filter(e => e && e.date && Number.isFinite(+e.mm)).map(e => [String(e.date).slice(0, 10), Math.max(0, +e.mm)]));
+    const rainMode = rainObs.size ? (rr.source === 'listed' ? 'listed' : 'gauge') : 'grid';
+    const gKeys = [...rainObs.keys()].sort(), gFrom = gKeys[0], gTo = gKeys[gKeys.length - 1];
+
+    // ---- pass 1: thermal time per day → mean u2 & RHmin over mid and late stages → adjusted Kc mid/end (Eq. 62)
+    const dates = [];
+    for (let d = new Date(t0); d <= t1; d.setDate(d.getDate() + 1)) dates.push(iso(d));
+    let cum = 0; const g = [];
+    for (const k of dates) { const w = wx.get(k); cum += w ? gdd(w.tmin, w.tmax, c.tbase, c.tupper) : 0; g.push(cum); }
+    // phenological clock: thermal time (GDD from sowing, calibrated crops) or calendar days (crops given as FAO-56 stage
+    // lengths L1–L4, e.g. the local Syrian annex — the CROPWAT form). 'clk(i)' is the clock value on day i, 'lim' its stage limits.
+    const byDays = Array.isArray(c.stageDays) && c.stageDays.length === 4;
+    const lim = byDays ? (() => { const d = c.stageDays.map(Number), a = d[0], b = a + d[1], m = b + d[2]; return { iniEnd: a, devEnd: b, midEnd: m, lateEnd: m + d[3] }; })() : c.gdd;
+    const clk = i => byDays ? i : g[i];
+    // the season ends at harvest maturity (GDD ≥ lateEnd): later days are not part of the crop water balance
+    // an OBSERVED maturity/harvest date (field record) overrides the thermal-time limit: the season ends that day,
+    // and before it the crop stays in the late stage even if GDD already passed lateEnd (calibration not yet local)
+    const mat = input.maturityDate ? String(input.maturityDate).slice(0, 10) : null;
+    const mi = mat ? dates.indexOf(mat) : -1;
+    const hv = mi >= 0 ? mi : g.findIndex((x, i) => clk(i) >= lim.lateEnd);
+    if (hv >= 0) { dates.length = hv + 1; g.length = hv + 1; }
+    const stageAt = i => mi >= 0 ? (i === mi ? 4 : Math.min(3, stageOf(clk(i), lim))) : stageOf(clk(i), lim);
+    const meanOver = (stage, f) => { const v = dates.map((k, i) => stageAt(i) === stage ? f(wx.get(k)) : null).filter(Number.isFinite); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+    const adj = (kc, st) => { const u = meanOver(st, w => w && w.u2), rh = meanOver(st, w => w && w.rhmin); return (u === null || rh === null) ? kc : F().kcClimateAdjust(kc, u, rh, c.h); };
+    // local (measured) Kc values are already for the local climate: no Eq. 62 adjustment
+    const kcMidAdj = c.kcLocal ? c.kcMid : adj(c.kcMid, 2);
+    const kcEndAdj = c.kcLocal ? c.kcEnd : (c.kcEnd >= 0.45 ? adj(c.kcEnd, 3) : c.kcEnd);   // Eq. 65 applies only when Kc end ≥ 0.45
+
+    // ---- pass 2: daily balance
+    let zrPrev = c.zrMin;
+    let Dr = clamp(soil.initialDepletionFrac ?? 0.5, 0, 1) * 1000 * dTheta * zrPrev;
+    let Dsub = clamp(soil.subsoilDepletionFrac ?? 0, 0, 1) * 1000 * dTheta * Math.max(0, c.zrMax - zrPrev);
+    const store0 = Dr + Dsub;
+    const days = [];
+    const tot = { P: 0, RO: 0, Inet: 0, Igross: 0, ETc: 0, ETcAdj: 0, DP: 0, stressDays: 0, missing: 0, irrigations: 0 };   // observed + model days
+    const fc = { P: 0, RO: 0, Inet: 0, Igross: 0, ETc: 0, ETcAdj: 0, DP: 0, stressDays: 0, missing: 0, irrigations: 0 };    // forecast days
+    let pendingAuto = 0; // net mm decided at the end of yesterday, applied today
+
+    dates.forEach((k, i) => {
+      const w = wx.get(k);
+      const kind = (w && w.kind) || 'obs', isFc = kind === 'forecast';
+      const G_ = g[i], st = stageAt(i), kc = st === 4 ? null : (st === 3 && clk(i) >= lim.lateEnd ? kcEndAdj : kcAt(clk(i), c, kcMidAdj, kcEndAdj, lim));
+      const zr = zrAt(clk(i), c, lim);
+      // root growth: bring the new slice's share of subsoil depletion into the root zone
+      if (zr > zrPrev + 1e-9) {
+        const thick = c.zrMax - zrPrev;
+        const take = thick > 0 ? Dsub * (zr - zrPrev) / thick : 0;
+        Dr += take; Dsub -= take;
+      }
+      zrPrev = zr;
+      const TAW = 1000 * dTheta * zr;
+      const et0 = w && Number.isFinite(w.et0) ? w.et0 : null;
+      const ETc = kc !== null && et0 !== null ? kc * et0 : 0;
+      const p = clamp(c.p + 0.04 * (5 - ETc), 0.1, 0.8);
+      const RAW = p * TAW;
+      const Ks = Dr <= RAW ? 1 : clamp((TAW - Dr) / ((1 - p) * TAW), 0, 1);
+      let ETcAdj = Ks * ETc;
+      let rainRaw = w && Number.isFinite(w.rain) ? Math.max(0, w.rain) : 0, rainSrc = isFc ? 'forecast' : (w && w.rainSrc) || 'grid';   // grid | chirps | provisional (js/rain.js)
+      if (!isFc && rainObs.has(k)) { rainRaw = rainObs.get(k); rainSrc = 'gauge'; }
+      else if (!isFc && rainMode === 'gauge' && k >= gFrom && k <= gTo) { rainRaw = 0; rainSrc = 'gauge'; }
+      const rainProb = w && Number.isFinite(w.rainProb) ? w.rainProb : null;
+      // forecast rain enters the balance only when likely enough (decision rule, not a probability-weighted amount)
+      const P = isFc && rainProb !== null && rainProb < probMin ? 0 : rainRaw;
+      const RO = runoffSCS(P, soil.cn);
+      // irrigation today: recorded events (gross → net with Ea) + automatic recommendation from yesterday
+      let Igross = 0, Inet = 0, auto = false;
+      if (irr.mode !== 'rainfed' && events.has(k)) { Igross += events.get(k); Inet += events.get(k) * ea; }
+      if (irr.mode === 'scheduled' && pendingAuto > 0) { Inet += pendingAuto; Igross += pendingAuto / ea; auto = true; }
+      pendingAuto = 0;
+      // balance
+      let DrNew = Dr - (P - RO) - Inet + ETcAdj;
+      let DP = 0, recharge = 0;
+      if (DrNew < 0) { DP = -DrNew; DrNew = 0; recharge = Math.min(DP, Dsub); Dsub -= recharge; DP -= recharge; }
+      // Dr cannot exceed TAW (wilting point): Ks is evaluated at the start of the day, so on a very dry day the
+      // computed ETc,adj may overshoot the water left; the excess is removed from ETc,adj (not discarded) to keep mass closure.
+      if (DrNew > TAW) { ETcAdj = Math.max(0, ETcAdj - (DrNew - TAW)); DrNew = TAW; }
+      Dr = DrNew;
+      // decision for tomorrow (crop still in the field)
+      const trig = (irr.triggerFrac ?? p) * TAW;
+      const needs = st < 4 && Dr >= trig;
+      if (irr.mode === 'scheduled' && needs) pendingAuto = Math.min(Dr, maxNet);   // refill to FC, limited by the system's max net depth
+      const T = isFc ? fc : tot;
+      if (Ks < 1) T.stressDays++;
+      if (Inet > 0) T.irrigations++;
+      if (!w || et0 === null) T.missing++;
+      T.P += P; T.RO += RO; T.Inet += Inet; T.Igross += Igross; T.ETc += ETc; T.ETcAdj += ETcAdj; T.DP += DP;
+      days.push({ Date: k, GDD: +G_.toFixed(1), Stage: st, StageName: STAGE_NAMES[st], Kc: kc === null ? null : +kc.toFixed(3),
+        Zr: +zr.toFixed(3), TAW: +TAW.toFixed(1), RAW: +RAW.toFixed(1), p: +p.toFixed(3), ET0: et0 === null ? null : +et0.toFixed(2),
+        ETc: +ETc.toFixed(2), Ks: +Ks.toFixed(3), ETcAdj: +ETcAdj.toFixed(2), P: +P.toFixed(1), RO: +RO.toFixed(1),
+        Inet: +Inet.toFixed(1), Igross: +Igross.toFixed(1), AutoIrrigation: auto, DP: +DP.toFixed(1), Recharge: +recharge.toFixed(1),
+        Dr: +Dr.toFixed(1), Dsub: +Dsub.toFixed(1), Trigger: +trig.toFixed(1), NeedsIrrigation: needs, MissingWeather: et0 === null,
+        Kind: kind, RainForecast: isFc ? +rainRaw.toFixed(1) : null, RainProb: rainProb, RainSource: rainSrc,
+        ForecastWeak: !!(isFc && w && w.weak), ET0Unc: w && Number.isFinite(w.et0Unc) ? w.et0Unc : null });
+    });
+
+    // mass closure: water gained by the profile (= decrease of total depletion) must equal inputs − outputs
+    const store1 = Dr + Dsub;
+    const all = k => tot[k] + fc[k];
+    const closure = (store0 - store1) - ((all('P') - all('RO')) + all('Inet') - all('ETcAdj') - all('DP'));
+    const ratio = tot.ETc > 0 ? tot.ETcAdj / tot.ETc : 1;
+    const summary = {
+      ...Object.fromEntries(Object.entries(tot).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(1) : v])),
+      ETcAdjOverETc: +ratio.toFixed(3),
+      // no Ky (FAO-33) yield-reduction figure: the platform reports relative ET (ETc,adj/ETc) only; yield is assessed by water productivity / yield gap
+      MassClosureMm: +closure.toFixed(3),
+      KcMidAdj: +kcMidAdj.toFixed(3), KcEndAdj: +kcEndAdj.toFixed(3)
+    };
+    const forecast = Object.fromEntries(Object.entries(fc).map(([k, v]) => [k, +v.toFixed(1)]));
+    return { days, summary, forecast, recommendation: recommend(days, ea, maxNet, probMin), kcMidAdj, kcEndAdj };
+  }
+
+  /** Irrigation advice.
+   *  today  — on the last non-forecast day ("now"): irrigate (net limited by maxNet) or days until the trigger.
+   *  alert  — over the forecast days: first date the trigger is reached, the planned irrigations (scheduled mode),
+   *           forecast rain (counted / all) and ET0 over the horizon.  level: 'now' | 'soon' | 'ok' | 'harvested' */
+  function recommend(days, ea, maxNet = Infinity, probMin = 60) {
+    if (!days.length) return null;
+    const m3PerDunum = mm => mm * 1.0;   // 1 mm over 1 dunum (1000 m²) = 1 m³
+    let li = days.length - 1; while (li > 0 && days[li].Kind === 'forecast') li--;
+    const last = days[li], fdays = days.slice(li + 1).filter(d => d.Kind === 'forecast');
+    const harvestDay = days.find(d => d.Stage === 4);
+    let today;
+    if (last.Stage === 4) today = { action: 'harvested', date: last.Date };
+    else if (last.NeedsIrrigation) {
+      const net = Math.min(last.Dr, maxNet), gross = net / ea;
+      today = { action: 'irrigate', date: last.Date, netMm: +net.toFixed(1), grossMm: +gross.toFixed(1), m3PerDunum: +m3PerDunum(gross).toFixed(1),
+        remainingMm: +(last.Dr - net).toFixed(1), limited: last.Dr > maxNet, Dr: last.Dr, trigger: last.Trigger, TAW: last.TAW };
+    } else {
+      const recent = days.slice(Math.max(0, li - 6), li + 1).map(d => d.ETcAdj).filter(x => x > 0);
+      const rate = recent.length ? recent.reduce((a, b) => a + b, 0) / recent.length : null;
+      today = { action: 'wait', date: last.Date, daysUntil: rate ? Math.max(0, Math.floor((last.Trigger - last.Dr) / rate)) : null,
+        rateMmDay: rate === null ? null : +rate.toFixed(2), Dr: last.Dr, trigger: last.Trigger, TAW: last.TAW };
+    }
+    let alert = null;
+    if (fdays.length) {
+      const sum = f => +fdays.reduce((a, d) => a + (f(d) || 0), 0).toFixed(1);
+      // only skilful forecast days raise the 'soon' alert; a need that first appears on a weak (6–7 days ahead) day is reported apart
+      const need = fdays.find(d => d.NeedsIrrigation && !d.ForecastWeak), weakNeed = need ? null : fdays.find(d => d.NeedsIrrigation);
+      const plan = fdays.filter(d => d.AutoIrrigation && d.Inet > 0).map(d => ({ date: d.Date, netMm: d.Inet, grossMm: d.Igross, m3PerDunum: +m3PerDunum(d.Igross).toFixed(1), weak: d.ForecastWeak }));
+      const level = today.action === 'harvested' ? 'harvested' : today.action === 'irrigate' ? 'now' : need ? 'soon' : 'ok';
+      alert = { level, from: fdays[0].Date, to: fdays[fdays.length - 1].Date, days: fdays.length,
+        firstNeedDate: need ? need.Date : null, weakNeedDate: weakNeed ? weakNeed.Date : null, plan,
+        rainCountedMm: sum(d => d.P), rainAllMm: sum(d => d.RainForecast), probMin,
+        rainDays: fdays.filter(d => (d.RainForecast || 0) >= 1).map(d => ({ date: d.Date, mm: d.RainForecast, prob: d.RainProb })),
+        et0Mm: sum(d => d.ET0), et0UncMm: sum(d => d.ET0Unc), weakDays: fdays.filter(d => d.ForecastWeak).length, etcAdjMm: sum(d => d.ETcAdj), stressDays: fdays.filter(d => d.Ks < 1).length,
+        harvestInHorizon: harvestDay && harvestDay.Kind === 'forecast' ? harvestDay.Date : null };
+    }
+    return { ...today, today, alert };
+  }
+
+  G.WaterBalance = { run, gdd, kcAt, zrAt, stageOf, runoffSCS, STAGE_NAMES, _recommend: recommend };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+// Generated by tools/build_correction_data.py — do not edit by hand
+const GCSAR_CORRECTION_MODEL={"schema_version":1,"generated":"2026-11-07","source":"GCSAR — NASA POWER evaluation for Syria (nashabiyah-nasa-power)","grid":{"meteorology":{"dlat":0.5,"dlon":0.625},"radiation":{"dlat":1.0,"dlon":1.0}},"equation":"c(d)=a0+a1*cos(w*d)+b1*sin(w*d)+a2*cos(2*w*d)+b2*sin(2*w*d), w=2*pi/365.25; add: ground=NASA+c; mult: ground=NASA*c","levels_ar":{"3":"معادلة خلية فيها محطة مرجعية","2":"معادلة إقليمية","1":"ناسا خام + معامل رياح افتراضي","0":"ناسا خام"},"uncertainty_defaults":{"regional_mm":0.5,"raw_t_rh_mm":0.8,"raw_wind_pct":35},"cells":[{"id":"33.5_36.25","name_ar":"الغوطة (النشابية)","name":"Ghouta","cell_lat":33.5,"cell_lon":36.25,"reference_station":"Al-Nashabiyah electronic 2024-26 + airport + manual","region":"Barada-Awaj","site_type":"protected","tmax":[3.158,-0.2035,0.6588,-0.6421,-0.0512],"tmin":[-0.4097,-0.3183,2.2971,-0.1265,-0.1278],"tdew":[1.7696,-2.1174,-1.5815,0.8476,1.0028],"rs":[0.9749,0.0264,0.0086,0.0119,0.009],"u2":[0.7211,-0.0795,0.0171,0.0071,0.0062],"et0_rmse_mm_monthly":[0.286,0.383,0.534,0.544,0.526,0.527,0.528,0.529,0.355,0.377,0.351,0.273],"validated":true,"notes_ar":["معامل الرياح من موقع محمي بالأشجار؛ لموقع مكشوف (مثل المطار) أدخل معامل رياح مقاسًا أو اختر نوع موقع مكشوف"]},{"id":"33.0_35.625","name_ar":"الجولان (القنيطرة)","name":"Golan","cell_lat":33.0,"cell_lon":35.625,"reference_station":"Quneitra Met 1995-2022 (+Har-Knaan, station A)","region":"Yarmouk","site_type":"ordinary","tmax":[-5.03,0.6,0.07,-0.213,0.089],"tmin":[-2.282,-0.787,0.287,0.038,0.553],"tdew":[-2.219,-0.629,-0.337,0.157,-0.374],"rs":null,"u2":null,"et0_rmse_mm_monthly":[0.086,0.086,0.09,0.116,0.118,0.126,0.132,0.141,0.117,0.128,0.139,0.116],"validated":true,"notes_ar":["العظمى خاصية الخلية؛ الصغرى تختلف حتى 3°م حسب الموضع (هضبة/قمة)"]},{"id":"34.5_36.875","name_ar":"حمص","name":"Homs","cell_lat":34.5,"cell_lon":36.875,"reference_station":"Homs Met 1995-2022","region":"Orontes","site_type":"ordinary","tmax":[-1.031,1.12,0.135,-0.579,-0.498],"tmin":[2.023,-0.728,0.405,-0.153,0.602],"tdew":[4.667,-1.987,-0.766,0.268,0.452],"rs":null,"u2":null,"et0_rmse_mm_monthly":[0.375,0.391,0.489,0.554,0.538,0.583,0.578,0.477,0.435,0.387,0.414,0.423],"validated":true,"notes_ar":[]},{"id":"35.0_36.875","name_ar":"حماة (تيزين، حماة)","name":"Hama","cell_lat":35.0,"cell_lon":36.875,"reference_station":"Hama GSOD 1990-2024 (Tizin agrees)","region":"Orontes","site_type":"ordinary","tmax":[-0.5705,-0.6619,0.1591,-0.6169,-0.0718],"tmin":[0.9147,-1.2337,0.2836,0.2248,0.6755],"tdew":[0.8821,0.7164,-0.1957,-0.0663,-0.0917],"rs":null,"u2":null,"et0_rmse_mm_monthly":[0.465,0.426,0.485,0.563,0.426,0.348,0.396,0.365,0.359,0.41,0.456,0.483],"validated":true,"notes_ar":["لا تشمل الغاب ومصياف (الخلية الغربية)"]},{"id":"35.5_35.625","name_ar":"الساحل (اللاذقية)","name":"Coast-Latakia","cell_lat":35.5,"cell_lon":35.625,"reference_station":"Latakia + Tartous Met 1995-2022 (pooled)","region":"Coast","site_type":"ordinary","tmax":[2.1091,-1.2725,0.0151,-0.3951,0.0442],"tmin":[-3.2744,-1.7334,0.2658,0.1636,0.6517],"tdew":[-2.2723,-1.2239,-0.1214,-0.1902,0.3007],"rs":[0.964,0.081,-0.026,0.028,-0.011],"u2":null,"et0_rmse_mm_monthly":[0.478,0.489,0.646,0.635,0.541,0.467,0.438,0.471,0.454,0.518,0.573,0.484],"validated":true,"notes_ar":["السهل الساحلي غرب 35.9375° ق فقط؛ لا تُطبَّق على الجبال الساحلية"]},{"id":"35.0_35.625","name_ar":"الساحل (طرطوس)","name":"Coast-Tartous","cell_lat":35.0,"cell_lon":35.625,"reference_station":"Latakia + Tartous Met 1995-2022 (pooled)","region":"Coast","site_type":"ordinary","tmax":[2.1091,-1.2725,0.0151,-0.3951,0.0442],"tmin":[-3.2744,-1.7334,0.2658,0.1636,0.6517],"tdew":[-2.2723,-1.2239,-0.1214,-0.1902,0.3007],"rs":[0.964,0.081,-0.026,0.028,-0.011],"u2":null,"et0_rmse_mm_monthly":[0.516,0.609,0.7,0.671,0.603,0.436,0.424,0.459,0.501,0.618,0.715,0.561],"validated":true,"notes_ar":["السهل الساحلي غرب 35.9375° ق فقط؛ لا تُطبَّق على الجبال الساحلية"]},{"id":"34.5_38.125","name_ar":"تدمر","name":"Palmyra","cell_lat":34.5,"cell_lon":38.125,"reference_station":"Palmyra GSOD","region":"Badia","site_type":"ordinary","tmax":[0.706,-0.829,-0.115,-0.083,0.145],"tmin":[1.777,-0.324,0.854,-0.195,0.355],"tdew":[1.565,0.102,-0.759,-0.118,0.132],"rs":null,"u2":null,"et0_rmse_mm_monthly":[0.316,0.347,0.398,0.424,0.518,0.51,0.523,0.534,0.429,0.422,0.375,0.318],"validated":true,"notes_ar":[]},{"id":"35.5_40.0","name_ar":"دير الزور","name":"Deir ez-Zor","cell_lat":35.5,"cell_lon":40.0,"reference_station":"Deir ez-Zor GSOD (T, Tdew) + GCSAR Al-Muraiyah 2002-2011 (wind)","region":"Badia","site_type":"ordinary","tmax":[0.397,-0.004,0.01,0.178,0.044],"tmin":[1.156,-0.665,0.775,0.49,0.736],"tdew":[2.146,0.664,-0.599,-0.449,0.088],"rs":null,"u2":[0.5426,0.0454,0.0614,-0.036,0.0296],"et0_rmse_mm_monthly":[0.336,0.413,0.609,0.938,0.974,1.542,1.122,0.854,0.887,0.565,0.369,0.295],"validated":true,"notes_ar":["الرياح من محطة المريعية البحثية (مزرعة، مترين، 2002–2011): نحو 0.47 من رياح ناسا صيفاً و0.6 شتاءً؛ تحقق بترك سنة خارجاً: انحياز ET₀ السنوي +4.5% مقابل +15.5% بالمعامل الافتراضي"]},{"id":"34.5_40.625","name_ar":"البوكمال","name":"Abu Kamal","cell_lat":34.5,"cell_lon":40.625,"reference_station":"Abu Kamal GSOD","region":"Badia","site_type":"ordinary","tmax":[0.056,-0.219,-0.038,0.177,0.098],"tmin":[1.537,0.031,0.696,0.104,0.487],"tdew":[2.728,0.001,-0.463,-0.401,-0.261],"rs":null,"u2":null,"et0_rmse_mm_monthly":[0.286,0.425,0.462,0.495,0.531,0.528,0.541,0.41,0.369,0.405,0.417,0.322],"validated":true,"notes_ar":[]},{"id":"36.0_38.75","name_ar":"الرقة","name":"Raqqa","cell_lat":36.0,"cell_lon":38.75,"reference_station":"Raqqa GSOD","region":"Euphrates","site_type":"ordinary","tmax":[0.046,0.358,0.689,-0.202,-0.358],"tmin":[0.355,0.069,1.316,0.501,0.551],"tdew":[1.61,0.213,-1.466,-0.131,0.46],"rs":null,"u2":null,"et0_rmse_mm_monthly":[0.291,0.336,0.433,0.49,0.492,0.513,0.552,0.638,0.557,0.451,0.338,0.301],"validated":true,"notes_ar":[]},{"id":"36.5_40.625","name_ar":"الحسكة","name":"Hasakah","cell_lat":36.5,"cell_lon":40.625,"reference_station":"Hasakah GSOD","region":"Khabur","site_type":"ordinary","tmax":[-0.019,-0.01,0.006,-0.058,-0.12],"tmin":[-0.194,0.449,1.476,0.315,0.416],"tdew":[3.791,-0.974,-1.728,-0.176,0.632],"rs":null,"u2":null,"et0_rmse_mm_monthly":[0.236,0.269,0.331,0.377,0.375,0.351,0.351,0.411,0.344,0.317,0.264,0.224],"validated":true,"notes_ar":["موقع مروي (الخابور): الرطوبة أعلى من ناسا حتى 6.5°م صيفًا"]},{"id":"37.0_41.25","name_ar":"القامشلي","name":"Qamishli","cell_lat":37.0,"cell_lon":41.25,"reference_station":"Qamishli GSOD","region":"Khabur","site_type":"ordinary","tmax":[-0.506,0.627,-0.088,0.292,-0.093],"tmin":[1.176,1.28,0.73,0.267,0.006],"tdew":[1.597,0.235,-0.653,-0.117,0.584],"rs":null,"u2":null,"et0_rmse_mm_monthly":[0.159,0.163,0.158,0.155,0.144,0.127,0.129,0.133,0.136,0.179,0.172,0.177],"validated":true,"notes_ar":[]},{"id":"36.0_37.5","name_ar":"حلب","name":"Aleppo","cell_lat":36.0,"cell_lon":37.5,"reference_station":"Aleppo GSOD","region":"Euphrates","site_type":"ordinary","tmax":[-1.012,0.145,0.273,-0.277,-0.471],"tmin":[0.591,-0.303,0.459,0.568,0.309],"tdew":[0.446,0.735,-0.892,0.297,0.523],"rs":null,"u2":null,"et0_rmse_mm_monthly":[0.314,0.301,0.349,0.392,0.428,0.435,0.516,0.435,0.364,0.33,0.339,0.325],"validated":true,"notes_ar":[]},{"id":"32.5_36.25","name_ar":"حوران (المفرق)","name":"Mafraq (JO)","cell_lat":32.5,"cell_lon":36.25,"reference_station":"Mafraq (JO) GSOD","region":"Yarmouk","site_type":"ordinary","tmax":[-0.736,0.816,0.496,-0.268,-0.317],"tmin":[-0.898,-0.078,0.718,0.005,0.337],"tdew":[1.598,-0.837,-0.9,0.211,0.232],"rs":null,"u2":[0.654,-0.132,0.056,-0.025,0.032],"et0_rmse_mm_monthly":[0.371,0.448,0.519,0.78,0.766,0.672,0.6,0.588,0.641,0.663,0.515,0.434],"validated":true,"notes_ar":[]},{"id":"32.5_35.625","name_ar":"وادي اليرموك الأدنى (إربد)","name":"Irbid (JO)","cell_lat":32.5,"cell_lon":35.625,"reference_station":"Irbid (JO) GSOD","region":"Yarmouk","site_type":"ordinary","tmax":[-5.43,1.246,0.524,-0.142,-0.179],"tmin":[0.252,-0.367,0.583,-0.019,0.076],"tdew":[-0.829,-0.288,-1.09,0.271,0.258],"rs":null,"u2":null,"et0_rmse_mm_monthly":[0.125,0.131,0.134,0.149,0.153,0.159,0.165,0.137,0.136,0.142,0.17,0.163],"validated":true,"notes_ar":["الخلية تضم وادي الأردن (متوسط ارتفاعها 149 م)؛ الصغرى على المرتفعات أدفأ"]}],"regions":[{"id":"Badia","name_ar":"البادية (سوريا، الأردن، العراق)","bbox":[32.0,36.9,35.2,41.5],"tmax":[0.083,-0.132,-0.058,0.078,0.088],"tmin":[1.365,-0.384,0.696,0.081,0.393],"tdew":[2.721,-0.684,-0.821,-0.253,-0.053],"evidence_ar":"تنتقل إلى البادية الأردنية (+2.3%)؛ أربع محطات من ست ضمن ±4%"},{"id":"Jazira","name_ar":"الجزيرة","bbox":[35.6,38.5,37.4,42.4],"tmax":[-0.078,0.479,0.296,0.022,-0.252],"tmin":[1.183,0.64,0.927,0.382,0.141],"tdew":[1.807,-0.005,-1.401,-0.074,0.67],"evidence_ar":"الانحياز السنوي −4.6% إلى +2.5% بترك محطة خارجًا؛ المواقع المروية تحتاج تعديلًا"}],"wind_defaults":{"protected":{"factor":0.72,"uncertainty_pct":15,"evidence_ar":"النشابية (محمي بالأشجار)"},"ordinary":{"factor":0.67,"uncertainty_pct":15,"evidence_ar":"غازي عنتاب 0.67، كلس 0.63، المفرق 0.65، النشابية 0.72"},"exposed":{"factor":1.1,"uncertainty_pct":20,"evidence_ar":"مطار حلب 0.96، مطار دمشق 1.25"}},"limits":[{"id":"coastal_mountains","lat":[34.75,35.75],"lon":[35.9375,36.5625],"message_ar":"جبال ساحلية: المعادلة الساحلية لا تنطبق؛ لا محطة مرجعية في هذه الخلايا"},{"id":"ghab_masyaf","lat":[35.0,35.9],"lon":[36.2,36.5],"message_ar":"الغاب/مصياف: وادٍ منخفض عن خليته نحو 300 م — غير مختبر؛ يُتوقع أن تكون الصغرى أبرد من المصحَّحة"},{"id":"suwayda","lat":[32.25,33.0],"lon":[36.5625,37.1875],"message_ar":"السويداء وجبل العرب: لا محطة أرضية في الخلية"}],"fao56":{"albedo":0.23,"angstrom_a":0.25,"angstrom_b":0.5,"G":0.0,"wind_height_nasa_m":2}};
+const GCSAR_CORRECTION_VALIDATION={"source":"nashabiyah-nasa-power/results","metrics_ar":{"MBE":"الانحياز (متوسط الفرق)","MAE":"متوسط الخطأ المطلق","RMSE":"جذر متوسط مربع الخطأ","nRMSE":"RMSE نسبةً إلى المتوسط %","d":"مؤشر التوافق (Willmott d)","NSE":"كفاءة Nash–Sutcliffe","KGE":"كفاءة Kling–Gupta","r":"معامل الارتباط","bias_pct":"الانحياز %"},"cells":{"33.5_36.25":{"station":"Al-Nashabiyah","variables":{"tmax":{"raw":{"n":908.0,"mean_obs":27.607,"mean_sim":23.728,"r":0.99,"MBE":-3.879,"MAE":3.906,"RMSE":4.125,"nRMSE":14.944,"d":0.956,"NSE":0.813,"KGE":0.857,"bias_pct":-14.05},"corrected":{"n":908.0,"mean_obs":27.607,"mean_sim":26.939,"r":0.991,"MBE":-0.668,"MAE":1.121,"RMSE":1.488,"nRMSE":5.39,"d":0.994,"NSE":0.976,"KGE":0.968,"bias_pct":-2.419},"method":"معادلة يوم السنة"},"tmin":{"raw":{"n":908.0,"mean_obs":10.048,"mean_sim":10.065,"r":0.936,"MBE":0.017,"MAE":2.078,"RMSE":2.584,"nRMSE":25.719,"d":0.964,"NSE":0.839,"KGE":0.857,"bias_pct":0.165},"corrected":{"n":908.0,"mean_obs":10.048,"mean_sim":9.736,"r":0.937,"MBE":-0.312,"MAE":1.915,"RMSE":2.385,"nRMSE":23.73,"d":0.966,"NSE":0.863,"KGE":0.916,"bias_pct":-3.105},"method":"معادلة يوم السنة"},"tdew":{"raw":{"n":908.0,"mean_obs":6.265,"mean_sim":3.952,"r":0.845,"MBE":-2.312,"MAE":2.794,"RMSE":3.531,"nRMSE":56.363,"d":0.854,"NSE":0.498,"KGE":0.563,"bias_pct":-36.913},"corrected":{"n":908.0,"mean_obs":6.265,"mean_sim":5.332,"r":0.906,"MBE":-0.933,"MAE":1.972,"RMSE":2.477,"nRMSE":39.541,"d":0.942,"NSE":0.753,"KGE":0.804,"bias_pct":-14.891},"method":"معادلة يوم السنة"},"rs":{"raw":{"n":665.0,"mean_obs":17.196,"mean_sim":18.391,"r":0.909,"MBE":1.195,"MAE":2.007,"RMSE":2.884,"nRMSE":16.774,"d":0.938,"NSE":0.718,"KGE":0.807,"bias_pct":6.948},"corrected":{"n":665.0,"mean_obs":17.196,"mean_sim":17.874,"r":0.91,"MBE":0.678,"MAE":1.62,"RMSE":2.518,"nRMSE":14.641,"d":0.949,"NSE":0.785,"KGE":0.876,"bias_pct":3.943},"method":"معادلة يوم السنة"},"u2":{"raw":{"n":803.0,"mean_obs":1.75,"mean_sim":2.345,"r":0.794,"MBE":0.595,"MAE":0.651,"RMSE":0.853,"nRMSE":48.721,"d":0.779,"NSE":-0.339,"KGE":0.466,"bias_pct":33.998},"corrected":{"n":803.0,"mean_obs":1.75,"mean_sim":1.686,"r":0.799,"MBE":-0.064,"MAE":0.325,"RMSE":0.47,"nRMSE":26.843,"d":0.891,"NSE":0.594,"KGE":0.796,"bias_pct":-3.637},"method":"معادلة يوم السنة"},"et0":{"raw":{"n":586.0,"mean_obs":3.807,"mean_sim":3.8081,"r":0.955,"MBE":0.0011,"MAE":0.5206,"RMSE":0.6548,"nRMSE":17.1997,"d":0.9706,"NSE":0.8636,"KGE":0.8194,"bias_pct":0.029},"corrected":{"n":586.0,"mean_obs":3.807,"mean_sim":3.6923,"r":0.972,"MBE":-0.1147,"MAE":0.3223,"RMSE":0.4324,"nRMSE":11.3569,"d":0.9846,"NSE":0.9405,"KGE":0.9516,"bias_pct":-3.013},"method":"كل المدخلات مصححة ومنها الرياح، ثم إعادة حساب ET₀ — تحقق مستقل بترك سنة خارج المعايرة","validation":"LOYO"}}},"34.5_36.875":{"station":"Homs","variables":{"tmax":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":9724.0,"mean_obs":23.666,"mean_sim":24.699,"r":0.964,"MBE":1.033,"MAE":2.114,"RMSE":2.677,"nRMSE":11.313,"d":0.977,"NSE":0.904,"KGE":0.909},"corrected":{"n":9724.0,"mean_obs":23.666,"mean_sim":23.666,"r":0.965,"MBE":0.0,"MAE":1.774,"RMSE":2.279,"nRMSE":9.629,"d":0.982,"NSE":0.93,"KGE":0.964}},"tmin":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":9779.0,"mean_obs":12.438,"mean_sim":10.417,"r":0.946,"MBE":-2.021,"MAE":2.677,"RMSE":3.109,"nRMSE":24.995,"d":0.952,"NSE":0.817,"KGE":0.822},"corrected":{"n":9779.0,"mean_obs":12.438,"mean_sim":12.439,"r":0.952,"MBE":0.001,"MAE":1.756,"RMSE":2.252,"nRMSE":18.105,"d":0.975,"NSE":0.904,"KGE":0.952}},"tdew":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":9407.0,"mean_obs":10.226,"mean_sim":5.531,"r":0.875,"MBE":-4.695,"MAE":4.765,"RMSE":5.441,"nRMSE":53.209,"d":0.778,"NSE":0.073,"KGE":0.495},"corrected":{"n":9407.0,"mean_obs":10.226,"mean_sim":10.226,"r":0.922,"MBE":0.0,"MAE":1.723,"RMSE":2.283,"nRMSE":22.325,"d":0.959,"NSE":0.837,"KGE":0.913}},"et0":{"raw":{"n":9407.0,"mean_obs":4.247,"bias_pct":11.711,"RMSE":0.805},"corrected":{"n":9408.0,"mean_obs":4.2189,"mean_sim":4.2451,"r":0.9778,"MBE":0.0263,"MAE":0.3639,"RMSE":0.4964,"nRMSE":11.7669,"d":0.9887,"NSE":0.9558,"KGE":0.9724,"bias_pct":0.622},"method":"أثر تصحيح الحرارة والرطوبة والإشعاع (رياح ناسا نفسها في الطرفين)؛ خطأ الرياح في الهامش — تحقق مستقل بترك سنة خارج المعايرة","validation":"LOYO"}}},"35.5_35.625":{"station":"Latakia","variables":{"tmax":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":10127.0,"mean_obs":24.201,"mean_sim":22.092,"r":0.966,"MBE":-2.109,"MAE":2.291,"RMSE":2.635,"nRMSE":10.886,"d":0.945,"NSE":0.797,"KGE":0.856},"corrected":{"n":10127.0,"mean_obs":24.201,"mean_sim":24.201,"r":0.968,"MBE":0.0,"MAE":1.099,"RMSE":1.467,"nRMSE":6.064,"d":0.983,"NSE":0.937,"KGE":0.939}},"tmin":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":10127.0,"mean_obs":16.741,"mean_sim":19.443,"r":0.945,"MBE":2.703,"MAE":2.863,"RMSE":3.474,"nRMSE":20.75,"d":0.915,"NSE":0.699,"KGE":0.764},"corrected":{"n":10127.0,"mean_obs":16.741,"mean_sim":16.741,"r":0.958,"MBE":0.0,"MAE":1.447,"RMSE":1.807,"nRMSE":10.792,"d":0.978,"NSE":0.919,"KGE":0.944}},"tdew":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":10093.0,"mean_obs":13.631,"mean_sim":15.335,"r":0.963,"MBE":1.704,"MAE":1.922,"RMSE":2.648,"nRMSE":19.427,"d":0.957,"NSE":0.854,"KGE":0.798},"corrected":{"n":10093.0,"mean_obs":13.631,"mean_sim":13.631,"r":0.964,"MBE":0.0,"MAE":1.336,"RMSE":1.849,"nRMSE":13.565,"d":0.981,"NSE":0.929,"KGE":0.937}},"rs":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":5951.0,"mean_obs":17.499,"mean_sim":18.545,"r":0.972,"MBE":1.046,"MAE":1.755,"RMSE":2.289,"nRMSE":13.079,"d":0.974,"NSE":0.881,"KGE":0.82},"corrected":{"n":5951.0,"mean_obs":17.499,"mean_sim":17.447,"r":0.972,"MBE":-0.051,"MAE":1.145,"RMSE":1.576,"nRMSE":9.008,"d":0.986,"NSE":0.944,"KGE":0.971}},"et0":{"raw":{"n":5926.0,"mean_obs":4.244,"bias_pct":-8.21,"RMSE":0.688},"corrected":{"n":10093.0,"mean_obs":4.36,"mean_sim":4.3168,"r":0.9497,"MBE":-0.0432,"MAE":0.3634,"RMSE":0.5089,"nRMSE":11.6717,"d":0.972,"NSE":0.8997,"KGE":0.898,"bias_pct":-0.99},"method":"أثر تصحيح الحرارة والرطوبة والإشعاع (رياح ناسا نفسها في الطرفين)؛ خطأ الرياح في الهامش — تحقق مستقل بترك سنة خارج المعايرة","validation":"LOYO"}}},"33.0_35.625":{"station":"Quneitra","variables":{"tmax":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":9989.0,"mean_obs":21.788,"mean_sim":26.818,"r":0.977,"MBE":5.03,"MAE":5.073,"RMSE":5.353,"nRMSE":24.567,"d":0.908,"NSE":0.592,"KGE":0.767},"corrected":{"n":9989.0,"mean_obs":21.788,"mean_sim":21.788,"r":0.977,"MBE":0.0,"MAE":1.296,"RMSE":1.781,"nRMSE":8.173,"d":0.988,"NSE":0.955,"KGE":0.965}},"tmin":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":9951.0,"mean_obs":9.964,"mean_sim":12.243,"r":0.944,"MBE":2.279,"MAE":2.525,"RMSE":3.089,"nRMSE":31.004,"d":0.936,"NSE":0.76,"KGE":0.751},"corrected":{"n":9951.0,"mean_obs":9.964,"mean_sim":9.964,"r":0.95,"MBE":-0.0,"MAE":1.513,"RMSE":1.974,"nRMSE":19.809,"d":0.974,"NSE":0.902,"KGE":0.944}},"tdew":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":8737.0,"mean_obs":7.013,"mean_sim":9.237,"r":0.878,"MBE":2.224,"MAE":2.897,"RMSE":3.47,"nRMSE":49.477,"d":0.895,"NSE":0.607,"KGE":0.653},"corrected":{"n":8737.0,"mean_obs":7.013,"mean_sim":7.014,"r":0.886,"MBE":0.001,"MAE":1.958,"RMSE":2.634,"nRMSE":37.566,"d":0.94,"NSE":0.773,"KGE":0.886}},"et0":{"raw":{"n":8737.0,"mean_obs":3.253,"bias_pct":10.275,"RMSE":0.381},"corrected":{"n":8737.0,"mean_obs":3.2472,"mean_sim":3.2554,"r":0.9975,"MBE":0.0082,"MAE":0.0912,"RMSE":0.1218,"nRMSE":3.752,"d":0.9987,"NSE":0.995,"KGE":0.9931,"bias_pct":0.252},"method":"أثر تصحيح الحرارة والرطوبة والإشعاع (رياح ناسا نفسها في الطرفين)؛ خطأ الرياح في الهامش — تحقق مستقل بترك سنة خارج المعايرة","validation":"LOYO"}}},"35.0_35.625":{"station":"Tartous","variables":{"tmax":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":10158.0,"mean_obs":24.349,"mean_sim":22.222,"r":0.96,"MBE":-2.127,"MAE":2.434,"RMSE":2.854,"nRMSE":11.721,"d":0.925,"NSE":0.752,"KGE":0.762},"corrected":{"n":10158.0,"mean_obs":24.349,"mean_sim":24.349,"r":0.971,"MBE":0.0,"MAE":0.981,"RMSE":1.367,"nRMSE":5.613,"d":0.985,"NSE":0.943,"KGE":0.948}},"tmin":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":10155.0,"mean_obs":16.694,"mean_sim":20.502,"r":0.914,"MBE":3.808,"MAE":3.906,"RMSE":4.61,"nRMSE":27.612,"d":0.843,"NSE":0.434,"KGE":0.679},"corrected":{"n":10155.0,"mean_obs":16.694,"mean_sim":16.694,"r":0.935,"MBE":0.0,"MAE":1.759,"RMSE":2.182,"nRMSE":13.073,"d":0.966,"NSE":0.873,"KGE":0.916}},"tdew":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":10139.0,"mean_obs":13.508,"mean_sim":16.269,"r":0.947,"MBE":2.761,"MAE":2.805,"RMSE":3.608,"nRMSE":26.713,"d":0.918,"NSE":0.717,"KGE":0.728},"corrected":{"n":10139.0,"mean_obs":13.508,"mean_sim":13.508,"r":0.95,"MBE":0.0,"MAE":1.52,"RMSE":2.126,"nRMSE":15.74,"d":0.973,"NSE":0.902,"KGE":0.924}},"et0":{"raw":{"n":10139.0,"mean_obs":4.572,"bias_pct":-13.353,"RMSE":0.96},"corrected":{"n":10139.0,"mean_obs":4.5673,"mean_sim":4.5435,"r":0.9333,"MBE":-0.0237,"MAE":0.4203,"RMSE":0.5791,"nRMSE":12.6797,"d":0.9631,"NSE":0.87,"KGE":0.8833,"bias_pct":-0.519},"method":"أثر تصحيح الحرارة والرطوبة والإشعاع (رياح ناسا نفسها في الطرفين)؛ خطأ الرياح في الهامش — تحقق مستقل بترك سنة خارج المعايرة","validation":"LOYO"}}},"34.5_38.125":{"station":"Palmyra","variables":{"tmax":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":8248.0,"mean_obs":26.273,"mean_sim":25.565,"r":0.986,"MBE":-0.708,"MAE":1.49,"RMSE":1.857,"nRMSE":7.068,"d":0.991,"NSE":0.966,"KGE":0.937},"corrected":{"n":8248.0,"mean_obs":26.273,"mean_sim":26.272,"r":0.987,"MBE":-0.001,"MAE":1.183,"RMSE":1.613,"nRMSE":6.141,"d":0.994,"NSE":0.974,"KGE":0.987}},"tmin":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":8255.0,"mean_obs":13.203,"mean_sim":11.407,"r":0.969,"MBE":-1.795,"MAE":2.228,"RMSE":2.651,"nRMSE":20.082,"d":0.971,"NSE":0.885,"KGE":0.86},"corrected":{"n":8255.0,"mean_obs":13.203,"mean_sim":13.203,"r":0.973,"MBE":0.001,"MAE":1.336,"RMSE":1.825,"nRMSE":13.825,"d":0.986,"NSE":0.946,"KGE":0.97}},"tdew":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":8189.0,"mean_obs":6.366,"mean_sim":4.813,"r":0.896,"MBE":-1.553,"MAE":2.216,"RMSE":2.939,"nRMSE":46.166,"d":0.926,"NSE":0.724,"KGE":0.73},"corrected":{"n":8189.0,"mean_obs":6.366,"mean_sim":6.367,"r":0.902,"MBE":0.001,"MAE":1.819,"RMSE":2.45,"nRMSE":38.492,"d":0.949,"NSE":0.808,"KGE":0.9}},"et0":{"raw":{"n":8145.0,"mean_obs":5.657,"bias_pct":-2.72,"RMSE":0.497},"corrected":{"n":8145.0,"mean_obs":5.6455,"mean_sim":5.6241,"r":0.9921,"MBE":-0.0214,"MAE":0.3171,"RMSE":0.4395,"nRMSE":7.7857,"d":0.996,"NSE":0.9842,"KGE":0.9842,"bias_pct":-0.379},"method":"أثر الحرارة والرطوبة (بالرياح المقاسة)؛ خطأ معامل الرياح الافتراضي يُضاف في الهامش — تحقق مستقل بترك سنة خارج المعايرة","validation":"LOYO"}},"et0_nasa_full_raw":{"bias_pct":28.663,"RMSE":1.721}},"35.5_40.0":{"station":"Deir ez-Zor","variables":{"tmax":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":8075.0,"mean_obs":27.296,"mean_sim":26.899,"r":0.99,"MBE":-0.397,"MAE":1.15,"RMSE":1.551,"nRMSE":5.682,"d":0.995,"NSE":0.978,"KGE":0.982},"corrected":{"n":8075.0,"mean_obs":27.296,"mean_sim":27.296,"r":0.99,"MBE":-0.0,"MAE":1.088,"RMSE":1.5,"nRMSE":5.494,"d":0.995,"NSE":0.98,"KGE":0.99}},"tmin":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":8082.0,"mean_obs":13.963,"mean_sim":12.791,"r":0.972,"MBE":-1.172,"MAE":2.047,"RMSE":2.461,"nRMSE":17.625,"d":0.981,"NSE":0.928,"KGE":0.904},"corrected":{"n":8082.0,"mean_obs":13.963,"mean_sim":13.963,"r":0.977,"MBE":-0.0,"MAE":1.518,"RMSE":1.952,"nRMSE":13.978,"d":0.988,"NSE":0.954,"KGE":0.975}},"tdew":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":7949.0,"mean_obs":6.768,"mean_sim":4.64,"r":0.88,"MBE":-2.127,"MAE":2.647,"RMSE":3.344,"nRMSE":49.411,"d":0.899,"NSE":0.566,"KGE":0.658},"corrected":{"n":7949.0,"mean_obs":6.768,"mean_sim":6.768,"r":0.884,"MBE":0.0,"MAE":1.942,"RMSE":2.501,"nRMSE":36.953,"d":0.939,"NSE":0.757,"KGE":0.878}},"et0":{"raw":{"n":7913.0,"mean_obs":6.025,"bias_pct":-0.465,"RMSE":0.461},"corrected":{"n":7913.0,"mean_obs":6.0042,"mean_sim":5.9579,"r":0.9935,"MBE":-0.0464,"MAE":0.3326,"RMSE":0.4624,"nRMSE":7.7011,"d":0.9966,"NSE":0.9867,"KGE":0.9753,"bias_pct":-0.772},"method":"أثر الحرارة والرطوبة (بالرياح المقاسة)؛ خطأ معامل الرياح الافتراضي يُضاف في الهامش — تحقق مستقل بترك سنة خارج المعايرة","validation":"LOYO"}},"et0_nasa_full_raw":{"bias_pct":26.753,"RMSE":2.028}},"34.5_40.625":{"station":"Abu Kamal","variables":{"tmax":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":7261.0,"mean_obs":27.819,"mean_sim":27.763,"r":0.99,"MBE":-0.056,"MAE":1.081,"RMSE":1.508,"nRMSE":5.422,"d":0.995,"NSE":0.98,"KGE":0.981},"corrected":{"n":7261.0,"mean_obs":27.819,"mean_sim":27.819,"r":0.99,"MBE":0.0,"MAE":1.066,"RMSE":1.498,"nRMSE":5.386,"d":0.995,"NSE":0.98,"KGE":0.99}},"tmin":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":7249.0,"mean_obs":14.951,"mean_sim":13.404,"r":0.973,"MBE":-1.547,"MAE":2.068,"RMSE":2.563,"nRMSE":17.139,"d":0.978,"NSE":0.914,"KGE":0.893},"corrected":{"n":7249.0,"mean_obs":14.951,"mean_sim":14.953,"r":0.974,"MBE":0.001,"MAE":1.455,"RMSE":1.963,"nRMSE":13.131,"d":0.987,"NSE":0.949,"KGE":0.97}},"tdew":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":7200.0,"mean_obs":6.511,"mean_sim":3.791,"r":0.828,"MBE":-2.72,"MAE":3.191,"RMSE":4.05,"nRMSE":62.191,"d":0.849,"NSE":0.379,"KGE":0.548},"corrected":{"n":7200.0,"mean_obs":6.511,"mean_sim":6.512,"r":0.832,"MBE":0.001,"MAE":2.293,"RMSE":2.997,"nRMSE":46.028,"d":0.91,"NSE":0.66,"KGE":0.831}},"et0":{"raw":{"n":7152.0,"mean_obs":5.889,"bias_pct":1.172,"RMSE":0.429},"corrected":{"n":7152.0,"mean_obs":5.8791,"mean_sim":5.8329,"r":0.9925,"MBE":-0.0462,"MAE":0.3174,"RMSE":0.4449,"nRMSE":7.5678,"d":0.9962,"NSE":0.9849,"KGE":0.9832,"bias_pct":-0.785},"method":"أثر الحرارة والرطوبة (بالرياح المقاسة)؛ خطأ معامل الرياح الافتراضي يُضاف في الهامش — تحقق مستقل بترك سنة خارج المعايرة","validation":"LOYO"}},"et0_nasa_full_raw":{"bias_pct":51.551,"RMSE":2.533}},"36.0_38.75":{"station":"Raqqa","variables":{"tmax":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":7410.0,"mean_obs":25.956,"mean_sim":25.909,"r":0.986,"MBE":-0.047,"MAE":1.326,"RMSE":1.727,"nRMSE":6.655,"d":0.993,"NSE":0.971,"KGE":0.965},"corrected":{"n":7410.0,"mean_obs":25.956,"mean_sim":25.954,"r":0.987,"MBE":-0.002,"MAE":1.2,"RMSE":1.62,"nRMSE":6.243,"d":0.993,"NSE":0.974,"KGE":0.985}},"tmin":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":7395.0,"mean_obs":12.671,"mean_sim":12.29,"r":0.964,"MBE":-0.381,"MAE":1.771,"RMSE":2.321,"nRMSE":18.319,"d":0.981,"NSE":0.923,"KGE":0.943},"corrected":{"n":7395.0,"mean_obs":12.671,"mean_sim":12.671,"r":0.97,"MBE":0.0,"MAE":1.544,"RMSE":2.036,"nRMSE":16.065,"d":0.985,"NSE":0.941,"KGE":0.967}},"tdew":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":7284.0,"mean_obs":8.127,"mean_sim":6.531,"r":0.897,"MBE":-1.596,"MAE":2.267,"RMSE":3.025,"nRMSE":37.222,"d":0.928,"NSE":0.71,"KGE":0.778},"corrected":{"n":7284.0,"mean_obs":8.127,"mean_sim":8.127,"r":0.921,"MBE":0.0,"MAE":1.774,"RMSE":2.33,"nRMSE":28.675,"d":0.958,"NSE":0.828,"KGE":0.9}},"et0":{"raw":{"n":7248.0,"mean_obs":5.463,"bias_pct":2.071,"RMSE":0.543},"corrected":{"n":7248.0,"mean_obs":5.4433,"mean_sim":5.4022,"r":0.9912,"MBE":-0.0411,"MAE":0.3487,"RMSE":0.4733,"nRMSE":8.6944,"d":0.9955,"NSE":0.9823,"KGE":0.9775,"bias_pct":-0.755},"method":"أثر الحرارة والرطوبة (بالرياح المقاسة)؛ خطأ معامل الرياح الافتراضي يُضاف في الهامش — تحقق مستقل بترك سنة خارج المعايرة","validation":"LOYO"}},"et0_nasa_full_raw":{"bias_pct":57.301,"RMSE":2.637}},"36.5_40.625":{"station":"Hasakah","variables":{"tmax":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":4704.0,"mean_obs":26.449,"mean_sim":26.468,"r":0.989,"MBE":0.02,"MAE":1.157,"RMSE":1.641,"nRMSE":6.203,"d":0.995,"NSE":0.979,"KGE":0.987},"corrected":{"n":4704.0,"mean_obs":26.449,"mean_sim":26.451,"r":0.989,"MBE":0.002,"MAE":1.167,"RMSE":1.654,"nRMSE":6.253,"d":0.995,"NSE":0.978,"KGE":0.987}},"tmin":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":4586.0,"mean_obs":11.688,"mean_sim":11.865,"r":0.955,"MBE":0.177,"MAE":2.154,"RMSE":2.744,"nRMSE":23.478,"d":0.976,"NSE":0.903,"KGE":0.934},"corrected":{"n":4586.0,"mean_obs":11.688,"mean_sim":11.689,"r":0.959,"MBE":0.001,"MAE":1.922,"RMSE":2.487,"nRMSE":21.279,"d":0.979,"NSE":0.92,"KGE":0.949}},"tdew":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":4319.0,"mean_obs":7.671,"mean_sim":3.807,"r":0.819,"MBE":-3.864,"MAE":4.029,"RMSE":4.982,"nRMSE":64.94,"d":0.799,"NSE":0.128,"KGE":0.463},"corrected":{"n":4319.0,"mean_obs":7.671,"mean_sim":7.676,"r":0.871,"MBE":0.004,"MAE":2.09,"RMSE":2.804,"nRMSE":36.558,"d":0.931,"NSE":0.724,"KGE":0.859}},"et0":{"raw":{"n":4191.0,"mean_obs":4.787,"bias_pct":3.674,"RMSE":0.374},"corrected":{"n":4191.0,"mean_obs":4.7563,"mean_sim":4.7524,"r":0.9938,"MBE":-0.0038,"MAE":0.2433,"RMSE":0.3448,"nRMSE":7.2497,"d":0.9968,"NSE":0.9875,"KGE":0.9805,"bias_pct":-0.08},"method":"أثر الحرارة والرطوبة (بالرياح المقاسة)؛ خطأ معامل الرياح الافتراضي يُضاف في الهامش — تحقق مستقل بترك سنة خارج المعايرة","validation":"LOYO"}},"et0_nasa_full_raw":{"bias_pct":25.542,"RMSE":1.57}},"37.0_41.25":{"station":"Qamishli","variables":{"tmax":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":11488.0,"mean_obs":26.176,"mean_sim":26.684,"r":0.991,"MBE":0.508,"MAE":1.248,"RMSE":1.628,"nRMSE":6.22,"d":0.995,"NSE":0.979,"KGE":0.964},"corrected":{"n":11488.0,"mean_obs":26.176,"mean_sim":26.176,"r":0.991,"MBE":-0.0,"MAE":1.071,"RMSE":1.471,"nRMSE":5.619,"d":0.996,"NSE":0.983,"KGE":0.99}},"tmin":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":11456.0,"mean_obs":13.278,"mean_sim":12.105,"r":0.967,"MBE":-1.174,"MAE":2.153,"RMSE":2.685,"nRMSE":20.223,"d":0.977,"NSE":0.899,"KGE":0.868},"corrected":{"n":11456.0,"mean_obs":13.278,"mean_sim":13.279,"r":0.966,"MBE":0.001,"MAE":1.699,"RMSE":2.177,"nRMSE":16.398,"d":0.983,"NSE":0.934,"KGE":0.958}},"tdew":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":11397.0,"mean_obs":4.81,"mean_sim":3.213,"r":0.789,"MBE":-1.596,"MAE":2.688,"RMSE":3.56,"nRMSE":74.018,"d":0.863,"NSE":0.492,"KGE":0.605},"corrected":{"n":11397.0,"mean_obs":4.81,"mean_sim":4.81,"r":0.788,"MBE":0.0,"MAE":2.347,"RMSE":3.162,"nRMSE":65.742,"d":0.885,"NSE":0.599,"KGE":0.778}},"et0":{"raw":{"n":11343.0,"mean_obs":3.758,"bias_pct":1.099,"RMSE":0.164},"corrected":{"n":11343.0,"mean_obs":3.7512,"mean_sim":3.7564,"r":0.9976,"MBE":0.0052,"MAE":0.1136,"RMSE":0.1579,"nRMSE":4.2093,"d":0.9988,"NSE":0.9953,"KGE":0.9957,"bias_pct":0.139},"method":"أثر الحرارة والرطوبة (بالرياح المقاسة)؛ خطأ معامل الرياح الافتراضي يُضاف في الهامش — تحقق مستقل بترك سنة خارج المعايرة","validation":"LOYO"}},"et0_nasa_full_raw":{"bias_pct":-19.854,"RMSE":1.791}},"36.0_37.5":{"station":"Aleppo","variables":{"tmax":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":9767.0,"mean_obs":24.705,"mean_sim":25.719,"r":0.987,"MBE":1.014,"MAE":1.504,"RMSE":1.934,"nRMSE":7.83,"d":0.991,"NSE":0.964,"KGE":0.955},"corrected":{"n":9767.0,"mean_obs":24.705,"mean_sim":24.705,"r":0.988,"MBE":0.0,"MAE":1.162,"RMSE":1.592,"nRMSE":6.445,"d":0.994,"NSE":0.975,"KGE":0.987}},"tmin":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":9772.0,"mean_obs":12.227,"mean_sim":11.626,"r":0.975,"MBE":-0.601,"MAE":1.464,"RMSE":1.902,"nRMSE":15.556,"d":0.986,"NSE":0.945,"KGE":0.942},"corrected":{"n":9772.0,"mean_obs":12.227,"mean_sim":12.228,"r":0.978,"MBE":0.001,"MAE":1.286,"RMSE":1.711,"nRMSE":13.993,"d":0.989,"NSE":0.956,"KGE":0.975}},"tdew":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":9550.0,"mean_obs":8.11,"mean_sim":7.697,"r":0.937,"MBE":-0.413,"MAE":1.607,"RMSE":2.12,"nRMSE":26.141,"d":0.966,"NSE":0.862,"KGE":0.91},"corrected":{"n":9550.0,"mean_obs":8.11,"mean_sim":8.11,"r":0.947,"MBE":0.0,"MAE":1.42,"RMSE":1.872,"nRMSE":23.086,"d":0.973,"NSE":0.893,"KGE":0.945}},"et0":{"raw":{"n":9518.0,"mean_obs":4.99,"bias_pct":3.87,"RMSE":0.483},"corrected":{"n":9518.0,"mean_obs":4.9563,"mean_sim":4.9811,"r":0.9922,"MBE":0.0248,"MAE":0.2946,"RMSE":0.4007,"nRMSE":8.0847,"d":0.996,"NSE":0.9844,"KGE":0.9857,"bias_pct":0.5},"method":"أثر الحرارة والرطوبة (بالرياح المقاسة)؛ خطأ معامل الرياح الافتراضي يُضاف في الهامش — تحقق مستقل بترك سنة خارج المعايرة","validation":"LOYO"}},"et0_nasa_full_raw":{"bias_pct":11.839,"RMSE":1.149}},"32.5_36.25":{"station":"Mafraq (JO)","variables":{"tmax":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":11689.0,"mean_obs":24.879,"mean_sim":25.621,"r":0.984,"MBE":0.741,"MAE":1.437,"RMSE":1.802,"nRMSE":7.245,"d":0.989,"NSE":0.955,"KGE":0.932},"corrected":{"n":11689.0,"mean_obs":24.879,"mean_sim":24.879,"r":0.985,"MBE":-0.0,"MAE":1.086,"RMSE":1.473,"nRMSE":5.919,"d":0.992,"NSE":0.97,"KGE":0.982}},"tmin":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":11686.0,"mean_obs":10.527,"mean_sim":11.427,"r":0.949,"MBE":0.9,"MAE":1.721,"RMSE":2.17,"nRMSE":20.612,"d":0.969,"NSE":0.876,"KGE":0.9},"corrected":{"n":11686.0,"mean_obs":10.527,"mean_sim":10.528,"r":0.952,"MBE":0.0,"MAE":1.469,"RMSE":1.896,"nRMSE":18.009,"d":0.975,"NSE":0.905,"KGE":0.947}},"tdew":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":11187.0,"mean_obs":7.683,"mean_sim":6.059,"r":0.904,"MBE":-1.623,"MAE":2.298,"RMSE":2.966,"nRMSE":38.606,"d":0.925,"NSE":0.737,"KGE":0.741},"corrected":{"n":11187.0,"mean_obs":7.683,"mean_sim":7.683,"r":0.918,"MBE":0.001,"MAE":1.769,"RMSE":2.332,"nRMSE":30.349,"d":0.958,"NSE":0.838,"KGE":0.918}},"u2":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":11689.0,"mean_obs":1.932,"mean_sim":2.969,"r":0.634,"MBE":1.037,"MAE":1.143,"RMSE":1.397,"nRMSE":72.267,"d":0.662,"NSE":-0.639,"KGE":0.351},"corrected":{"n":11689.0,"mean_obs":1.932,"mean_sim":1.942,"r":0.704,"MBE":0.01,"MAE":0.593,"RMSE":0.775,"nRMSE":40.089,"d":0.803,"NSE":0.495,"KGE":0.568}},"et0":{"raw":{"n":11132.0,"mean_obs":4.302,"mean_sim":5.2283,"r":0.9519,"MBE":0.9262,"MAE":0.9948,"RMSE":1.216,"nRMSE":28.2666,"d":0.9378,"NSE":0.7165,"KGE":0.7534,"bias_pct":21.53},"corrected":{"n":11132.0,"mean_obs":4.302,"mean_sim":4.3623,"r":0.965,"MBE":0.0603,"MAE":0.4385,"RMSE":0.6022,"nRMSE":13.9982,"d":0.9815,"NSE":0.9305,"KGE":0.9422,"bias_pct":1.402},"method":"كل المدخلات مصححة، ومنها الرياح بمعادلة الخلية — تحقق مستقل بترك سنة خارج المعايرة","validation":"LOYO"}},"et0_nasa_full_raw":{"bias_pct":21.124,"RMSE":1.205}},"32.5_35.625":{"station":"Irbid (JO)","variables":{"tmax":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":11066.0,"mean_obs":23.678,"mean_sim":29.097,"r":0.98,"MBE":5.419,"MAE":5.439,"RMSE":5.703,"nRMSE":24.085,"d":0.889,"NSE":0.458,"KGE":0.751},"corrected":{"n":11066.0,"mean_obs":23.678,"mean_sim":23.677,"r":0.981,"MBE":-0.001,"MAE":1.056,"RMSE":1.499,"nRMSE":6.331,"d":0.99,"NSE":0.963,"KGE":0.978}},"tmin":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":11061.0,"mean_obs":13.645,"mean_sim":13.386,"r":0.956,"MBE":-0.259,"MAE":1.354,"RMSE":1.846,"nRMSE":13.53,"d":0.977,"NSE":0.913,"KGE":0.942},"corrected":{"n":11061.0,"mean_obs":13.645,"mean_sim":13.647,"r":0.959,"MBE":0.001,"MAE":1.31,"RMSE":1.766,"nRMSE":12.945,"d":0.979,"NSE":0.92,"KGE":0.948}},"tdew":{"method":"معادلة يوم السنة (تحقق بترك سنة خارجاً)","raw":{"n":9132.0,"mean_obs":9.406,"mean_sim":10.243,"r":0.862,"MBE":0.836,"MAE":2.336,"RMSE":3.246,"nRMSE":34.509,"d":0.914,"NSE":0.724,"KGE":0.763},"corrected":{"n":9132.0,"mean_obs":9.406,"mean_sim":9.403,"r":0.868,"MBE":-0.003,"MAE":2.179,"RMSE":3.076,"nRMSE":32.696,"d":0.928,"NSE":0.752,"KGE":0.839}},"et0":{"raw":{"n":9056.0,"mean_obs":3.54,"bias_pct":11.526,"RMSE":0.476},"corrected":{"n":9056.0,"mean_obs":3.5335,"mean_sim":3.5448,"r":0.9964,"MBE":0.0113,"MAE":0.1111,"RMSE":0.1524,"nRMSE":4.3123,"d":0.9982,"NSE":0.9928,"KGE":0.9945,"bias_pct":0.32},"method":"أثر الحرارة والرطوبة (بالرياح المقاسة)؛ خطأ معامل الرياح الافتراضي يُضاف في الهامش — تحقق مستقل بترك سنة خارج المعايرة","validation":"LOYO"}},"et0_nasa_full_raw":{"bias_pct":1.058,"RMSE":0.683}},"35.0_36.875":{"station":"Hama","variables":{"et0":{"method":"أثر تصحيح الحرارة والرطوبة (رياح ناسا نفسها في الطرفين)؛ خطأ الرياح في الهامش — تحقق مستقل بترك سنة خارج المعايرة","raw":{"n":11415.0,"mean_obs":4.699,"bias_pct":0.832,"RMSE":0.452},"corrected":{"n":11415.0,"mean_obs":4.6728,"mean_sim":4.6741,"r":0.9878,"MBE":0.0013,"MAE":0.3124,"RMSE":0.4347,"nRMSE":9.3022,"d":0.9938,"NSE":0.9758,"KGE":0.9805,"bias_pct":0.028},"validation":"LOYO"}}}}};
+
+</script>
+<script>
+/* GCSAR.Correction — correction of NASA POWER daily inputs for a site, then FAO-56 ET0 with an error band.
+ * Line-for-line port of the C# library GCSAR.ClimateCorrection (CorrectionEngine, Harmonic, Grid, Fao56), itself a
+ * port of the research code (nashabiyah-nasa-power). Parity with the reference cases: tests/vectors/09 (tolerance 1e-9).
+ * Do not edit the equations here by hand: they must stay identical to the research code (rule of the hand-over).
+ *
+ * Method (fixed order): correct each input with its day-of-year equation, THEN recompute ET0.
+ * Never correct the final ET0 alone — part of the error is interactive (wind × vapour-pressure deficit, 15–31 %).
+ *   c(d) = a0 + a1 cos(ωd) + b1 sin(ωd) + a2 cos(2ωd) + b2 sin(2ωd),  ω = 2π/365.25
+ *   additive  (Tmax, Tmin, Tdew):  ground = NASA + c(d)
+ *   multiplicative (Rs, u2):       ground = NASA × c(d)
+ * Levels: 3 cell equation (reference station in the site's NASA cell) · 2 regional equation · 1 raw T/RH + wind factor.
+ * Wind priority: measured factor > the cell's wind equation (same site type) > default factor of the site type.
+ * Error band (mm/d) = √(base² + wind²): base = the cell's monthly ET0 RMSE | 0.5 regional | 0.8 raw;
+ * wind = the default factor's uncertainty acting on the aerodynamic term only (0 when wind was measured).
+ * The coefficient model (correction_coefficients.json) is passed in — the engine has no data of its own.
+ */
+(function (root) {
+  'use strict';
+  const G = root.GCSAR = root.GCSAR || {};
+
+  // ---------- Harmonic.cs
+  const OMEGA = 2.0 * Math.PI / 365.25;
+  function hEval(c, doy) { let v = c[0]; for (let k = 1; 2 * k <= c.length - 1; k++) v += c[2 * k - 1] * Math.cos(k * OMEGA * doy) + c[2 * k] * Math.sin(k * OMEGA * doy); return v; }
+  const applyAdd = (c, doy, x) => x + hEval(c, doy);
+  const applyMul = (c, doy, x) => x * hEval(c, doy);
+
+  // ---------- Grid.cs (MERRA-2 meteorology cell 0.5° × 0.625°)
+  const round4 = x => Math.round(x * 1e4) / 1e4;
+  const cellCentre = (lat, lon) => [round4(0.5 * Math.floor(lat / 0.5 + 0.5)), round4(0.625 * Math.floor(lon / 0.625 + 0.5))];
+  function sameCell(lat, lon, cLat, cLon) { const [a, b] = cellCentre(lat, lon); return Math.abs(a - cLat) < 1e-6 && Math.abs(b - cLon) < 1e-6; }
+
+  // ---------- Fao56.cs (the research variant: Rs/Rso clamped to 0.25–1.0 in Eq. 39)
+  const es = t => 0.6108 * Math.exp(17.27 * t / (t + 237.3));
+  const gamma = z => 0.000665 * 101.3 * Math.pow((293.0 - 0.0065 * z) / 293.0, 5.26);
+  function extraterrestrial(doy, latDeg) {
+    const lat = latDeg * Math.PI / 180.0, dr = 1 + 0.033 * Math.cos(2 * Math.PI * doy / 365.0), dec = 0.409 * Math.sin(2 * Math.PI * doy / 365.0 - 1.39);
+    const ws = Math.acos(-Math.tan(lat) * Math.tan(dec));
+    return { ra: 24.0 * 60.0 / Math.PI * 0.0820 * dr * (ws * Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.sin(ws)), n: 24.0 / Math.PI * ws };
+  }
+  const clearSky = (ra, z) => (0.75 + 2e-5 * z) * ra;
+  function pmTerms(tmax, tmin, ea, rs, u2, rso, z) {
+    const g = gamma(z), t = (tmax + tmin) / 2.0, esd = (es(tmax) + es(tmin)) / 2.0, delta = 4098.0 * es(t) / Math.pow(t + 237.3, 2);
+    const rnl = 4.903e-9 * (Math.pow(tmax + 273.16, 4) + Math.pow(tmin + 273.16, 4)) / 2.0 * (0.34 - 0.14 * Math.sqrt(ea))
+      * (1.35 * Math.min(1.0, Math.max(0.25, rs / rso)) - 0.35);
+    const rn = 0.77 * rs - rnl, den = delta + g * (1 + 0.34 * u2);
+    return { radiative: 0.408 * delta * rn / den, aerodynamic: g * 900.0 / (t + 273.0) * u2 * (esd - ea) / den };
+  }
+  const pm = (...a) => { const r = pmTerms(...a); return r.radiative + r.aerodynamic; };
+
+  // day of year of a 'YYYY-MM-DD' date (calendar, time-zone free) — DateTime.DayOfYear
+  function doyOf(iso) { const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number); return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / 864e5) + 1; }
+  const monthOf = iso => +String(iso).slice(5, 7);
+
+  const LEVEL_AR = { 3: 'المستوى 3 — معادلة الخلية', 2: 'المستوى 2 — معادلة إقليمية', 1: 'المستوى 1 — ناسا خام + معامل رياح', 0: 'ناسا خام' };
+  const SITE_AR = { protected: 'محمي', ordinary: 'عادي', exposed: 'مكشوف' };
+
+  /** Engine bound to one coefficient model. site = { lat, lon, elevationM, siteType: 'protected'|'ordinary'|'exposed', measuredWindFactor|null } */
+  function engine(model) {
+    const inBox = (r, lat, lon) => r.bbox && r.bbox.length === 4 && lat >= r.bbox[0] && lon >= r.bbox[1] && lat <= r.bbox[2] && lon <= r.bbox[3];
+    const inLimit = (l, lat, lon) => lat >= l.lat[0] && lat <= l.lat[1] && lon >= l.lon[0] && lon <= l.lon[1];
+
+    function resolve(site) {
+      const cell = model.cells.find(c => sameCell(site.lat, site.lon, c.cell_lat, c.cell_lon)) || null;
+      const region = cell ? null : (model.regions.find(r => inBox(r, site.lat, site.lon)) || null);
+      const level = cell ? 3 : region ? 2 : 1;
+      const key = site.siteType || 'ordinary';
+      let windSource, windFactor = 1.0, windUnc;
+      if (Number.isFinite(site.measuredWindFactor)) { windSource = 'measured'; windFactor = site.measuredWindFactor; windUnc = 0; }
+      else if (cell && cell.u2 && cell.site_type === key) { windSource = 'cell'; windUnc = 0; }
+      else { const d = model.wind_defaults[key]; windSource = 'default'; windFactor = d.factor; windUnc = d.uncertainty_pct; }
+      const warnings = [];
+      for (const l of model.limits) if (inLimit(l, site.lat, site.lon)) warnings.push(l.message_ar);
+      if (cell) warnings.push(...(cell.notes_ar || []));
+      if (cell && cell.u2 && windSource === 'default') warnings.push(`معادلة رياح الخلية خاصة بموقع «${cell.site_type}»؛ استُخدم المعامل الافتراضي لنوع موقعك`);
+      if (level === 1) warnings.push('لا محطة مرجعية في الخلية ولا إقليم معتمد: الحرارة والرطوبة من ناسا دون تصحيح؛ الهامش واسع');
+      if (windSource === 'default') warnings.push('الرياح بمعامل افتراضي: قياس رياح لسنة واحدة في الموقع يضيّق هامش الخطأ أكثر من أي تصحيح آخر');
+      const description = level === 3 ? `معادلة الخلية: ${cell.name_ar} (محطة مرجعية: ${cell.reference_station})`
+        : level === 2 ? `معادلة إقليمية: ${region.name_ar}` : 'ناسا خام للحرارة والرطوبة + معامل رياح';
+      return { level, levelAr: LEVEL_AR[level], cell, region, windSource, windFactor, windUncertaintyPct: windUnc, warnings, description,
+        cellId: cellCentre(site.lat, site.lon).join('_') };
+    }
+
+    /** day = { date:'YYYY-MM-DD', tmax, tmin, tdew, rs, ws2m } (NASA POWER, community AG) */
+    function correct(site, day, r) {
+      r = r || resolve(site);
+      const doy = doyOf(day.date), C = r.cell, R = r.region;
+      const tx = (C && C.tmax) || (R && R.tmax) || null, tn = (C && C.tmin) || (R && R.tmin) || null, td = (C && C.tdew) || (R && R.tdew) || null;
+      const tmax = tx ? applyAdd(tx, doy, day.tmax) : day.tmax;
+      const tmin = tn ? applyAdd(tn, doy, day.tmin) : day.tmin;
+      const tdew = Math.min(td ? applyAdd(td, doy, day.tdew) : day.tdew, tmin);
+      const rs = C && C.rs ? applyMul(C.rs, doy, day.rs) : day.rs;
+      const u2 = r.windSource === 'cell' ? applyMul(C.u2, doy, day.ws2m) : day.ws2m * r.windFactor;
+      const ra = extraterrestrial(doy, site.lat).ra, rso = clearSky(ra, site.elevationM);
+      const et0Raw = pm(day.tmax, day.tmin, es(Math.min(day.tdew, day.tmin)), day.rs, day.ws2m, rso, site.elevationM);
+      const t = pmTerms(tmax, tmin, es(tdew), rs, u2, rso, site.elevationM), et0 = t.radiative + t.aerodynamic;
+      const base = r.level === 3 && C.et0_rmse_mm_monthly && C.et0_rmse_mm_monthly.length === 12 ? C.et0_rmse_mm_monthly[monthOf(day.date) - 1]
+        : r.level === 2 ? model.uncertainty_defaults.regional_mm : model.uncertainty_defaults.raw_t_rh_mm;
+      const windMm = r.windUncertaintyPct / 100.0 * t.aerodynamic, unc = Math.sqrt(base * base + windMm * windMm);
+      return { date: day.date, tmax, tmin, tdew, rs, u2, et0Raw, et0, unc, et0Low: Math.max(0, et0 - unc), et0High: et0 + unc, level: r.level };
+    }
+
+    return { model, resolve, correct, correctSeries: (site, days) => { const r = resolve(site); return days.map(d => correct(site, d, r)); } };
+  }
+
+  /** Agreement statistics of simulated vs observed (same metrics as the research tables). */
+  function agreement(obs, sim) {
+    const p = obs.map((o, i) => [o, sim[i]]).filter(([o, s]) => Number.isFinite(o) && Number.isFinite(s)), n = p.length;
+    if (n < 3) return null;
+    const mo = p.reduce((a, [o]) => a + o, 0) / n, ms = p.reduce((a, [, s]) => a + s, 0) / n;
+    let se = 0, ae = 0, so = 0, ss = 0, sos = 0, dd = 0;
+    for (const [o, s] of p) { const e = s - o; se += e * e; ae += Math.abs(e); so += (o - mo) ** 2; ss += (s - ms) ** 2; sos += (o - mo) * (s - ms); dd += (Math.abs(s - mo) + Math.abs(o - mo)) ** 2; }
+    const rmse = Math.sqrt(se / n), r = sos / Math.sqrt(so * ss), alpha = Math.sqrt(ss / n) / Math.sqrt(so / n), beta = ms / mo;
+    return { n, mean_obs: mo, mean_sim: ms, MBE: ms - mo, MAE: ae / n, RMSE: rmse, nRMSE: 100 * rmse / mo, d: 1 - se / dd, NSE: 1 - se / so,
+      KGE: 1 - Math.sqrt((r - 1) ** 2 + (alpha - 1) ** 2 + (beta - 1) ** 2), r, bias_pct: 100 * (ms - mo) / mo };
+  }
+
+  G.Correction = { engine, agreement, hEval, cellCentre, doyOf, LEVEL_AR, SITE_AR, fao: { es, gamma, extraterrestrial, clearSky, pmTerms } };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Daily rain for the water balance: NASA POWER timing, CHIRPS v3 monthly amount ("hybrid", default).
+ *
+ *   P_day = P_NASA,day × CHIRPS_month(site) / NASA_month(cell)
+ *
+ * Why (tools/rain_eval, 10 reference stations, 224 rain years 1995–2022, rain year 1 Sep–31 Aug):
+ *   NASA raw    bias −17 %  RMSE 184 mm  (dry −2 %, normal −16 %, wet −26 %; Homs −40 %, Quneitra −42 %)
+ *   CHIRPS      bias  +6 %  RMSE 137 mm  (dry +24 %, normal +11 %, wet −6 %)
+ *   Hybrid daily: same rain-day detection as NASA, heavy-day (≥20 mm) rain recovered 0.24–0.45 → 0.41–0.84.
+ *   2025/26 east: NASA Deir ez-Zor 527 mm (3.7× median) vs CHIRPS 232; Mafraq Sep–Jan gauge 118, NASA 226, CHIRPS 100.
+ * Rules per month (the NASA cell's daily series, the CHIRPS 0.1° box containing the site):
+ *   CHIRPS month not published yet, or the NASA month incomplete → raw NASA, marked 'provisional'.
+ *   NASA month ≥ 1 mm → scaled ('chirps').   NASA month < 1 mm → raw NASA kept ('chirps' when CHIRPS < 1 mm too,
+ *   otherwise 'grid': CHIRPS rain with no NASA rain day to place it on is not invented).
+ * Known limits shown to the user: CHIRPS over-reads dry years (~+24 %), mountains above ~900 m (+70 % at one
+ * reference station), and the east / steppe has no ground check (station records interrupted since 2012).
+ */
+(function () {
+  'use strict';
+  const LS = 'gcsar.rain.v1', FILES = new Map();
+  let product = 'hybrid';
+  try { const v = localStorage.getItem(LS); if (v === 'nasa' || v === 'hybrid') product = v; } catch (e) { }
+
+  const base = () => { try { const b = archiveBase(); return b ? b.replace('data/nasa/', 'data/rain/chirps/') : null; } catch (e) { return null; } };
+  async function load(y) {
+    if (!FILES.has(y)) FILES.set(y, (async () => {
+      const b = base(); if (!b) return null;
+      try { const r = await fetch(b + `${y}.json`, { cache: 'no-cache' }); return r.ok ? r.json() : null; } catch (e) { return null; }
+    })());
+    return FILES.get(y);
+  }
+  /** CHIRPS monthly total (mm) of the 0.1° box containing (lat, lon); nearest valid neighbour box if that one has no data. */
+  function boxValue(f, k, lat, lon) {
+    const g = f && f.grid; if (!g) return null;
+    const i0 = Math.floor((lat - g.lat0) / g.step), j0 = Math.floor((lon - g.lon0) / g.step), v = f.v[k];
+    for (let r = 0; r <= 1; r++) for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) {
+      const i = i0 + di, j = j0 + dj;
+      if (i < 0 || j < 0 || i >= g.nlat || j >= g.nlon) continue;
+      const x = v[i * g.nlon + j]; if (x >= 0) return x / 10;
+    }
+    return null;
+  }
+  const dim = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+
+  /** dates8 = NASA archive dates 'YYYYMMDD' of one year file, pr = that cell's PRECTOTCORR. Returns the hybrid series {rain[], src[], months}. */
+  async function adjust(lat, lon, dates8, pr) {
+    const rain = pr.map(v => v ?? null), src = pr.map(() => 'grid');
+    if (!dates8.length) return { rain, src, months: { scaled: 0, provisional: 0 } };   // computed whatever the product; the caller picks
+    const y = +dates8[0].slice(0, 4), f = await load(y), groups = new Map();
+    dates8.forEach((d, j) => { const k = d.slice(0, 6); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(j); });
+    let scaled = 0, provisional = 0;
+    for (const [ym, js] of groups) {
+      const mk = `${ym.slice(0, 4)}-${ym.slice(4, 6)}`, k = f ? f.months.indexOf(mk) : -1;
+      const complete = js.length === dim(+ym.slice(0, 4), +ym.slice(4, 6)) && js.every(j => pr[j] !== null && pr[j] !== undefined);
+      const c = k >= 0 ? boxValue(f, k, lat, lon) : null;
+      if (c === null || !complete) { js.forEach(j => { src[j] = 'provisional'; }); provisional++; continue; }
+      const n = js.reduce((a, j) => a + pr[j], 0);
+      if (n >= 1) { const fac = c / n; js.forEach(j => { rain[j] = pr[j] * fac; src[j] = 'chirps'; }); scaled++; }
+      else { js.forEach(j => { src[j] = c < 1 ? 'chirps' : 'grid'; }); if (c < 1) scaled++; }   // dry month agreed by both
+    }
+    return { rain, src, months: { scaled, provisional } };
+  }
+
+  /** mean CHIRPS rain-year total (Sep–Aug, complete years only) at the site, from the stored years */
+  async function annualMean(lat, lon) {
+    const idx = await (async () => { const b = base(); if (!b) return null; try { const r = await fetch(b + 'index.json', { cache: 'no-cache' }); return r.ok ? r.json() : null; } catch (e) { return null; } })();
+    if (!idx) return null;
+    const tot = new Map(), cnt = new Map();
+    for (const y of idx.years) {
+      const f = await load(y); if (!f) continue;
+      f.months.forEach((mk, k) => { const m = +mk.slice(5, 7), ry = m >= 9 ? y : y - 1, v = boxValue(f, k, lat, lon);
+        if (v !== null) { tot.set(ry, (tot.get(ry) || 0) + v); cnt.set(ry, (cnt.get(ry) || 0) + 1); } });
+    }
+    const full = [...tot].filter(([ry]) => cnt.get(ry) === 12).map(([, v]) => v);
+    return full.length ? { mean: full.reduce((a, b) => a + b, 0) / full.length, years: full.length } : null;
+  }
+
+  /** limitation notes for a site (shown under the run) */
+  function warnings(lat, lon, elev, annual) {
+    const w = [];
+    if (lon >= 38.0 || (annual && annual.mean < 200))
+      w.push('المطر غير متحقَّق منه أرضياً في هذه المنطقة (الشرق والبادية: سجلات المحطات منقطعة منذ 2012) — يُفضَّل إدخال مطر مقاس من الحقل');
+    if (product === 'hybrid' && Number.isFinite(elev) && elev > 900)
+      w.push(`الموقع على ارتفاع ${Math.round(elev)} م: قد يضخّم CHIRPS المطر في المرتفعات فوق 900 م — تعامل مع المطر بحذر`);
+    return w;
+  }
+
+  const LABEL = { hybrid: 'ناسا اليومي معايَر على مجموع CHIRPS v3 الشهري', nasa: 'ناسا الخام (PRECTOTCORR)' };
+  function summary(m) {
+    if (product !== 'hybrid') return `المطر: ${LABEL.nasa}`;
+    return `المطر: ${LABEL.hybrid}${m ? ` — ${m.scaled} شهراً معايَراً${m.provisional ? `، ${m.provisional} مؤقت (ناسا خام حتى صدور CHIRPS)` : ''}` : ''}`;
+  }
+  /** the series the run uses: hybrid → (rain, src); raw → (NASA, 'grid') */
+  const pick = (adj, pr, j) => product === 'hybrid' ? { mm: adj.rain[j], src: adj.src[j] } : { mm: pr[j], src: 'grid' };
+  function set(p) { product = p === 'nasa' ? 'nasa' : 'hybrid'; try { localStorage.setItem(LS, product); } catch (e) { } }
+
+  window.RAIN = { adjust, pick, load, boxValue, annualMean, warnings, summary, set, get product() { return product; }, LABEL };
+})();
+
+</script>
+<script>
+/* GCSAR — منطق الإجهاد والإنذار والتحليل (دوال نقية، تعمل في المتصفح وفي Node).
+ * معادلات الإجهاد منقولة من StressCalculator.cs / SeasonValidator.cs.
+ * التغيير الجوهري: الإجهاد المائي = 1 − Ks من الموازنة المائية في منطقة الجذور (FAO-56)،
+ * وليس من مطر اليوم الواحد. */
+(function (root) {
+  'use strict';
+  const G = root.GCSAR = root.GCSAR || {};
+
+  // [الاسم, Tbase, ToptLow, ToptHigh, Tmax, RadLow, RadHigh, اسم التقويم, معاملات الماء في محرك المنصة (الأول هو الافتراضي)]
+  const T = [
+    ['قمح (شتوي)', 0, 6, 16, 28, 12, 22, 'قمح (شتوي)', ['wheat_l', 'wheat']],
+    ['شعير', 2, 10, 20, 30, 12, 22, 'شعير', ['barley_l', 'barley']],
+    ['ذرة صفراء', 10, 18, 28, 38, 18, 30, 'ذرة صفراء', ['maize_l', 'maize']],
+    ['ذرة سكرية', 10, 16, 26, 36, 18, 30, 'ذرة سكرية', ['maize_l']],
+    ['عباد الشمس', 8, 16, 26, 36, 15, 25, 'عباد الشمس', ['sunflower']],
+    ['قطن', 15, 20, 32, 42, 15, 25, 'قطن', ['cotton']],
+    ['بندورة', 10, 16, 26, 34, 14, 26, 'بندورة', ['tomato']],
+    ['بطاطا', 5, 12, 20, 28, 12, 22, 'بطاطا', ['potato']],
+    ['باذنجان', 12, 18, 28, 36, 14, 26, 'باذنجان', ['eggplant']],
+    ['خيار', 12, 16, 28, 36, 14, 26, 'خيار', ['cucumber']],
+    ['فليفلة', 12, 16, 28, 36, 14, 26, 'فليفلة', ['pepper']],
+    ['بصل', 5, 10, 22, 32, 12, 22, 'بصل', ['onion']],
+    ['ثوم', 0, 8, 18, 28, 12, 22, 'ثوم', ['garlic']],
+    ['حمضيات', 8, 18, 28, 38, 15, 28, 'حمضيات', ['citrus_local', 'mandarin', 'navel', 'grapefruit', 'meyer_lemon']],
+    ['زيتون', 5, 15, 28, 40, 16, 30, 'زيتون', ['olive']],
+    ['عنب', 8, 15, 30, 40, 16, 30, 'عنب', ['grape']],
+    ['تفاح', 2, 12, 24, 36, 15, 28, 'تفاح', ['apple']],
+    ['دراق', 5, 14, 28, 38, 15, 28, 'دراق', ['peach']],
+    ['لوز', 4, 12, 26, 38, 15, 28, 'لوز', ['almond']],
+    ['فستق حلبي', 8, 14, 30, 42, 15, 28, 'فستق حلبي', ['pistachio']]
+  ];
+  const CROPS = T.map(r => ({ name: r[0], tbase: r[1], toptLow: r[2], toptHigh: r[3], tmax: r[4], radLow: r[5], radHigh: r[6], calendar: r[7], water: r[8] }));
+
+  // التقويم الزراعي: [بداية الزراعة, نهايتها, بداية الحصاد, نهايته] (أشهر)
+  const CAL = {
+    'قمح (شتوي)': [10, 12, 5, 6], 'شعير': [10, 12, 4, 5], 'ذرة صفراء': [4, 6, 8, 9], 'ذرة سكرية': [4, 6, 7, 8], 'عباد الشمس': [4, 5, 8, 9],
+    'قطن': [4, 5, 9, 11], 'بندورة': [3, 5, 6, 10], 'بطاطا': [2, 4, 5, 6], 'باذنجان': [3, 5, 6, 10], 'خيار': [3, 5, 5, 10], 'فليفلة': [3, 5, 7, 10],
+    'بصل': [10, 11, 4, 5], 'ثوم': [10, 11, 5, 6], 'حمضيات': [3, 4, 11, 3], 'زيتون': [3, 4, 10, 12], 'عنب': [3, 4, 8, 10], 'تفاح': [3, 4, 8, 10],
+    'دراق': [3, 4, 6, 8], 'لوز': [2, 3, 8, 9], 'فستق حلبي': [3, 4, 9, 9]
+  };
+  const inRange = (m, s, e) => s === e ? m === s : s < e ? m >= s && m <= e : m >= s || m <= e;
+  function seasonStatus(name, month) {
+    const c = CAL[name]; if (!c) return 'in';
+    const [ps, pe, hs, he] = c;
+    if (inRange(month, hs, he) || inRange(month, ps, he) || inRange(month, ps, pe) || inRange(month, pe, hs)) return 'in';
+    const p1 = ps === 1 ? 12 : ps - 1, p2 = p1 === 1 ? 12 : p1 - 1;
+    return month === p1 || month === p2 ? 'pre' : 'out';
+  }
+
+  function heatStress(tmin, tmax, c) {
+    const t = (tmin + tmax) / 2;
+    if (t >= c.toptLow && t <= c.toptHigh) return 0;
+    if (t < c.toptLow) { if (t <= c.tbase) return 1; const r = c.toptLow - c.tbase; return r <= 0 ? 1 : 1 - (t - c.tbase) / r; }
+    if (t >= c.tmax) return 1;
+    const r = c.tmax - c.toptHigh; return r <= 0 ? 1 : (t - c.toptHigh) / r;
+  }
+  function radStress(rs, c) {
+    if (rs <= 0.1) return 1;
+    if (rs < c.radLow) return Math.min(1, (c.radLow - rs) / c.radLow);
+    if (rs > c.radHigh) return Math.min(1, (rs - c.radHigh) / c.radHigh);
+    return 0;
+  }
+  const totalStress = (h, r, w = 0) => Math.max(h, r, w) * 0.7 + (h * 0.5 + r * 0.3 + w * 0.2) * 0.3;
+  const level = s => s <= 0.2 ? 'منخفض جداً' : s <= 0.4 ? 'منخفض' : s <= 0.6 ? 'متوسط' : s <= 0.8 ? 'مرتفع' : 'شديد';
+  function gdd(tmin, tmax, c) {
+    const lo = Math.max(tmin, c.tbase), hi = Math.min(tmax, c.toptHigh);
+    return Math.max(0, (lo + hi) / 2 - c.tbase);
+  }
+
+  const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+
+  /** days: [{date,tmin,tmax,rs,...}] ; balance: نتيجة WaterBalance.run أو null */
+  function analyze(days, crop, balance) {
+    const wb = new Map((balance ? balance.days : []).map(d => [d.Date, d]));
+    const used = balance ? days.filter(d => wb.has(d.date) && wb.get(d.date).Stage < 4) : days;
+    let cum = 0;
+    const rows = used.map(d => {
+      const b = wb.get(d.date), g = gdd(d.tmin, d.tmax, crop); cum += g;
+      const h = heatStress(d.tmin, d.tmax, crop), r = Number.isFinite(d.rs) ? radStress(d.rs, crop) : 0;
+      const w = b && !b.MissingWeather ? 1 - b.Ks : null;
+      const total = totalStress(h, r, w ?? 0);
+      return { ...d, gdd: g, gddCum: cum, heat: h, rad: r, water: w, total, level: level(total), balance: b || null };
+    });
+    if (!rows.length) return { rows, summary: null };
+    const heat = mean(rows.map(x => x.heat)), rad = mean(rows.map(x => x.rad));
+    const waters = rows.map(x => x.water).filter(x => x !== null), water = mean(waters);
+    const total = totalStress(heat, rad, water ?? 0);
+    return { rows, summary: { days: rows.length, gdd: cum, heat, rad, water, total, level: level(total), stressDays: rows.filter(x => x.total > 0.4).length,
+      stage: balance ? rows[rows.length - 1].balance.StageName : null } };
+  }
+
+  /** إنذار الصقيع والحرارة على أيام التوقع */
+  function warnings(days, crop, frost = { watch: 2, danger: 0 }) {
+    let run = 0; const waves = [];
+    const list = days.map((d, i) => {
+      const flags = [];
+      if (d.tmin <= frost.danger) flags.push({ kind: 'frost', sev: 2, text: `صقيع: الصغرى \u2066${d.tmin.toFixed(1)}\u2069 °م` });
+      else if (d.tmin <= frost.watch) flags.push({ kind: 'frost', sev: 1, text: `احتمال صقيع أرضي: الصغرى \u2066${d.tmin.toFixed(1)}\u2069 °م` });
+      if (d.tmax >= crop.tmax) flags.push({ kind: 'heat', sev: 2, text: `حرارة فوق الحد الأعلى للمحصول: ${d.tmax.toFixed(1)}°م` });
+      else if (d.tmax > crop.toptHigh) flags.push({ kind: 'heat', sev: 1, text: `حرارة فوق المدى الأمثل: ${d.tmax.toFixed(1)}°م` });
+      run = d.tmax > crop.toptHigh ? run + 1 : 0;
+      if (run === 3) waves.push(days[i - 2].date);
+      return { date: d.date, flags, sev: Math.max(0, ...flags.map(f => f.sev)) };
+    });
+    return { list, waves, frostDays: list.filter(x => x.flags.some(f => f.kind === 'frost')).length,
+      heatDays: list.filter(x => x.flags.some(f => f.kind === 'heat')).length };
+  }
+
+  // ---------- قراءة ملف المحطة
+  const ALIASES = {
+    date: ['date', 'التاريخ'], tmin: ['tmin', 'tmin_c', 'الصغرى'], tmax: ['tmax', 'tmax_c', 'العظمى'],
+    rs: ['rs', 'solarrad', 'solar', 'solarradiation_mj_m2_day', 'الإشعاع'], rain: ['rain', 'rainfall', 'rain_mm', 'precip', 'المطر'],
+    rhmin: ['rhmin', 'rhmin_pct'], rhmax: ['rhmax', 'rhmax_pct'], wind: ['u2', 'wind', 'windspeed', 'windspeed_m_s'], et0: ['et0', 'et0_mm']
+  };
+  const pad = n => String(n).padStart(2, '0');
+  function isoDate(v) {
+    let y, m, d, x;
+    if (typeof v === 'number' && v > 20000 && v < 80000) { const t = new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 864e5); y = t.getUTCFullYear(); m = t.getUTCMonth() + 1; d = t.getUTCDate(); }
+    else if ((x = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(v).trim()))) [y, m, d] = [+x[1], +x[2], +x[3]];
+    else if ((x = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(v).trim()))) [y, m, d] = [+x[3], +x[2], +x[1]];
+    else return null;
+    const t = new Date(Date.UTC(y, m - 1, d));
+    return t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? `${y}-${pad(m)}-${pad(d)}` : null;
+  }
+  const num = v => { if (v === null || v === undefined || String(v).trim() === '') return null; const n = Number(String(v).trim()); return Number.isFinite(n) ? n : NaN; };
+
+  /** table = [[header...], [row...]] → { days, errors, noRain, hasEt0 } */
+  function parseStation(table, site) {
+    const head = (table[0] || []).map(h => String(h ?? '').trim().toLowerCase());
+    const col = {};
+    for (const [k, names] of Object.entries(ALIASES)) col[k] = head.findIndex(h => names.includes(h));
+    const missing = ['date', 'tmin', 'tmax'].filter(k => col[k] < 0);
+    if (missing.length) throw new Error('أعمدة ناقصة في الملف: ' + missing.join('، ') + ' — نزّل القالب وقارن العناوين');
+    const days = [], errors = [], seen = new Set(); let noRain = 0, noEt0 = 0;
+    table.slice(1).forEach((row, i) => {
+      if (!row || row.every(c => String(c ?? '').trim() === '')) return;
+      const get = k => col[k] < 0 ? null : num(row[col[k]]);
+      const date = isoDate(row[col.date]), v = {};
+      for (const k of ['tmin', 'tmax', 'rs', 'rain', 'rhmin', 'rhmax', 'wind', 'et0']) v[k] = get(k);
+      const bad = !date ? 'تاريخ غير مفهوم' : seen.has(date) ? 'تاريخ مكرر' : Object.values(v).some(Number.isNaN) ? 'قيمة غير رقمية'
+        : v.tmin === null || v.tmax === null ? 'حرارة ناقصة' : v.tmin > v.tmax ? 'الصغرى أكبر من العظمى'
+        : v.tmin < -40 || v.tmax > 60 ? 'حرارة خارج المدى' : [v.rs, v.rain, v.wind, v.et0].some(x => x !== null && x < 0) ? 'قيمة سالبة' : null;
+      if (bad) { errors.push(`السطر ${i + 2}: ${bad}`); return; }
+      seen.add(date);
+      let et0 = v.et0;
+      if (et0 === null && v.rs !== null && v.wind !== null && v.rhmin !== null && v.rhmax !== null) {
+        const [y, m, d] = date.split('-').map(Number);
+        et0 = G.Fao56.et0FromRecord({ Tmin_C: v.tmin, Tmax_C: v.tmax, RHmin_pct: v.rhmin, RHmax_pct: v.rhmax, WindSpeed_m_s: v.wind, SolarRadiation_MJ_m2_day: v.rs },
+          { Latitude: site.lat, Elevation_m: site.elevationM, WindHeight_m: 2 }, new Date(y, m - 1, d, 12)).et0;
+      }
+      if (v.rain === null) noRain++;
+      if (et0 === null) noEt0++;
+      days.push({ date, tmin: v.tmin, tmax: v.tmax, rs: v.rs, rain: v.rain, et0, u2: v.wind, rhmin: v.rhmin, rainSrc: 'grid' });
+    });
+    days.sort((a, b) => a.date.localeCompare(b.date));
+    return { days, errors, noRain, noEt0, hasEt0: days.length > 0 && noEt0 === 0, hasRain: days.length > 0 && noRain < days.length };
+  }
+
+  const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  /** أحدث تاريخ زراعة بصيغة MM-DD لا يتجاوز التاريخ المرجعي */
+  const lastSowing = (mmdd, ref) => { const y = +ref.slice(0, 4), d = `${y}-${mmdd}`; return d <= ref ? d : `${y - 1}-${mmdd}`; };
+
+  G.Core = { CROPS, seasonStatus, heatStress, radStress, totalStress, level, gdd, analyze, warnings, parseStation, isoDate, addDays, lastSowing };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* مصادر البيانات: أرشيف NASA POWER في منصة الري (مصحَّحاً)، وتوقعات Open-Meteo. */
+(function () {
+  'use strict';
+  const G = window.GCSAR;
+  // ثلاثة روابط لبيانات منصة الري نفسها؛ يُجرَّب التالي إذا تعذر السابق
+  const MIRRORS = [
+    'https://raw.githubusercontent.com/virgo7799ah-code/syria-irrigation-platform/main/data/',
+    'https://virgo7799ah-code.github.io/syria-irrigation-platform/data/',
+    'https://cdn.jsdelivr.net/gh/virgo7799ah-code/syria-irrigation-platform@main/data/'   // قد يتأخر حتى 12 ساعة
+  ];
+  let mirror = MIRRORS[0];
+  window.archiveBase = () => mirror + 'nasa/';   // يستخدمها محرك المطر الهجين rain.js
+  const host = url => new URL(url).host;
+
+  async function getJson(url, ms = 90000) {
+    let r;
+    try { r = await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout(ms) }); }
+    catch (e) { throw new Error(`${host(url)}: ${e.name === 'TimeoutError' ? 'انتهت المهلة' : 'لا اتصال أو محجوب'}`); }
+    if (!r.ok) throw new Error(`${host(url)}: HTTP ${r.status}`);
+    return r.json();
+  }
+  async function getData(path) {
+    const failed = [];
+    for (const base of [mirror, ...MIRRORS.filter(m => m !== mirror)]) {
+      try { const js = await getJson(base + path); mirror = base; return js; }
+      catch (e) { failed.push(e.message); }
+    }
+    throw new Error('تعذر الاتصال ببيانات المنصة — ' + failed.join(' | '));
+  }
+
+  const nearest = (cells, lat, lon) => { const k = Math.cos(lat * Math.PI / 180); let best = 0, bd = Infinity; cells.forEach((c, i) => { const d = (c[0] - lat) ** 2 + ((c[1] - lon) * k) ** 2; if (d < bd) { bd = d; best = i; } }); return best; };
+
+  /** q = { lat, lon, elevationM|null, siteType, windFactor|null, start, end, rain: 'hybrid'|'nasa' } */
+  async function nasa(q) {
+    const idx = await getData('nasa/index.json');
+    const years = idx.years.filter(y => y >= +q.start.slice(0, 4) && y <= +q.end.slice(0, 4)).sort();
+    if (!years.length) throw new Error(`الأرشيف يغطي ${idx.first_date} – ${idx.last_date} فقط`);
+    window.RAIN.set(q.rain);
+    const engine = G.Correction.engine(GCSAR_CORRECTION_MODEL);
+    const s0 = q.start.replace(/-/g, ''), s1 = q.end.replace(/-/g, '');
+    const days = []; let site = null, res = null, cell = null, skipped = 0, provisional = 0;
+    for (const y of years) {
+      const a = await getData(`nasa/${y}.json`);
+      const ci = nearest(a.cells, q.lat, q.lon); cell = a.cells[ci];
+      if (!site) {
+        site = { lat: q.lat, lon: q.lon, elevationM: q.elevationM ?? cell[2] ?? 0, siteType: q.siteType, measuredWindFactor: q.windFactor };
+        res = engine.resolve(site);
+      }
+      const v = n => a.vars[n][ci];
+      const pr = v('PRECTOTCORR'), adj = await window.RAIN.adjust(q.lat, q.lon, a.dates, pr);
+      a.dates.forEach((d, j) => {
+        if (d < s0 || d > s1) return;
+        const x = { tmax: v('T2M_MAX')[j], tmin: v('T2M_MIN')[j], tdew: v('T2MDEW')[j], rs: v('ALLSKY_SFC_SW_DWN')[j], ws2m: v('WS2M')[j] };
+        const rain = window.RAIN.pick(adj, pr, j);
+        if (Object.values(x).some(n => n === null || n === undefined) || rain.mm === null || rain.mm === undefined) { skipped++; return; }
+        const date = `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`, c = engine.correct(site, { date, ...x }, res);
+        if (rain.src === 'provisional') provisional++;
+        days.push({ date, tmin: c.tmin, tmax: c.tmax, rs: c.rs, rain: rain.mm, rainSrc: rain.src, et0: c.et0, et0Unc: c.unc, u2: c.u2,
+          rhmin: G.Fao56.rhMin({ DewPoint_C: c.tdew, Tmax_C: c.tmax }), kind: 'obs' });
+      });
+    }
+    if (!days.length) throw new Error(`لا توجد أيام مكتملة في هذه الفترة. آخر تاريخ في الأرشيف: ${idx.last_date}`);
+    const km = Math.hypot((cell[0] - q.lat) * 111, (cell[1] - q.lon) * 111 * Math.cos(q.lat * Math.PI / 180));
+    const notes = [...res.warnings, ...window.RAIN.warnings(q.lat, q.lon, site.elevationM, null)];
+    const info = [['المصدر', 'NASA POWER (أرشيف منصة الري)'], ['خلية ناسا', `${cell[0]}, ${cell[1]} — على بعد ${km.toFixed(0)} كم`],
+      ['الارتفاع المعتمد م', Math.round(site.elevationM)], ['التصحيح', `المستوى ${res.level} — ${res.description}`], ['المطر', window.RAIN.LABEL[q.rain]],
+      ['الفترة', `${days[0].date} → ${days[days.length - 1].date}`], ['أيام ناقصة مستبعدة', skipped], ['أيام مطرها مؤقت', provisional]];
+    return { days, info, notes, elevationM: site.elevationM };
+  }
+
+  /** توقعات 10 أيام + تحليل الأيام السابقة (لسد الفجوة بعد آخر يوم تاريخي) */
+  async function openMeteo(lat, lon, pastDays) {
+    const q = new URLSearchParams({ latitude: lat, longitude: lon, timezone: 'Asia/Damascus', forecast_days: 10, past_days: pastDays,
+      daily: 'temperature_2m_max,temperature_2m_min,shortwave_radiation_sum,et0_fao_evapotranspiration,precipitation_sum,precipitation_probability_max' });
+    const js = await getJson('https://api.open-meteo.com/v1/forecast?' + q);
+    const d = js.daily, today = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+    let ahead = 0;
+    return d.time.map((date, i) => {
+      const fc = date >= today; if (fc) ahead++;
+      return { date, tmax: d.temperature_2m_max[i], tmin: d.temperature_2m_min[i], rs: d.shortwave_radiation_sum[i], et0: d.et0_fao_evapotranspiration[i],
+        rain: d.precipitation_sum[i], rainProb: fc ? d.precipitation_probability_max[i] : null, kind: fc ? 'forecast' : 'model', weak: fc && ahead > 5 };
+    }).filter(x => x.tmax !== null && x.tmin !== null);
+  }
+
+  /** البديل: نسخة التوقعات التي تحفظها منصة الري مرتين يومياً (8 أيام، على شبكة ناسا) */
+  async function storedForecast(lat, lon, pastDays) {
+    const a = await getData('forecast/latest.json');
+    const i = nearest(a.cells, lat, lon), today = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+    const from = new Date(Date.parse(today) - pastDays * 864e5).toISOString().slice(0, 10);
+    let ahead = 0;
+    const days = a.dates.map((date, j) => {
+      const v = k => a.vars[k][i][j], fc = date >= today; if (fc) ahead++;
+      return { date, tmax: v('tmax'), tmin: v('tmin'), rs: v('rs'), et0: v('et0'), rain: v('rain'), rainProb: fc ? v('rainProb') : null,
+        kind: fc ? 'forecast' : 'model', weak: fc && ahead > 5 };
+    }).filter(x => x.date >= from && x.tmax !== null && x.tmin !== null);
+    return { days, issued: a.issued };
+  }
+
+  /** { days, source, note } — Open-Meteo مباشرة، وإلا النسخة المحفوظة */
+  async function forecast(lat, lon, pastDays) {
+    try { return { days: await openMeteo(lat, lon, pastDays), source: 'Open-Meteo', note: null }; }
+    catch (first) {
+      let saved;
+      try { saved = await storedForecast(lat, lon, pastDays); }
+      catch (second) { throw new Error(`تعذر جلب التوقعات — ${first.message} | ${second.message}`); }
+      return { days: saved.days, source: 'نسخة المنصة المحفوظة',
+        note: `تعذر الاتصال بـ Open-Meteo (${first.message}). استُخدمت توقعات المنصة الصادرة ${saved.issued} لأقرب خلية شبكة، وقد تكون أقدم وأقل أياماً.` };
+    }
+  }
+
+  /** حالة كل خادم، للتشخيص */
+  async function check() {
+    const targets = [...MIRRORS.map(m => m + 'nasa/index.json'),
+      'https://api.open-meteo.com/v1/forecast?latitude=33.5&longitude=36.3&daily=temperature_2m_max&forecast_days=1'];
+    return Promise.all(targets.map(async url => {
+      try { await getJson(url, 20000); return { host: host(url), ok: true, message: 'متصل' }; }
+      catch (e) { return { host: host(url), ok: false, message: e.message.split(': ').slice(1).join(': ') || e.message }; }
+    }));
+  }
+
+  G.Sources = { nasa, forecast, check };
+})();
+
+</script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  const G = window.GCSAR, C = G.Core, $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const f = (v, d = 1) => Number.isFinite(v) ? v.toFixed(d) : '—';
+  const pct = v => Number.isFinite(v) ? (v * 100).toFixed(0) + '%' : '—';
+  const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+
+  // مراكز المحافظات والمناطق الزراعية من منصة الري (نقاط تمثيلية لا حدود)، ثم مواقع محددة
+  const GOVS = [["damascus", "دمشق", 33.513, 36.292], ["rif-dimashq", "ريف دمشق", 33.55, 36.65], ["aleppo", "حلب", 36.202, 37.134], ["idlib", "إدلب", 35.93, 36.63], ["hama", "حماة", 35.13, 36.75], ["homs", "حمص", 34.73, 36.72], ["latakia", "اللاذقية", 35.52, 35.78], ["tartus", "طرطوس", 34.89, 35.89], ["daraa", "درعا", 32.62, 36.1], ["suwayda", "السويداء", 32.71, 36.57], ["quneitra", "القنيطرة", 33.12, 35.82], ["raqqa", "الرقة", 35.95, 39.01], ["deir-ez-zor", "دير الزور", 35.34, 40.14], ["hasakah", "الحسكة", 36.5, 40.75]];
+  const REGIONS = [["ghab", "سهل الغاب", 35.32, 36.32], ["salamiyah", "سلمية", 35.01, 37.05], ["rif-dimashq", "ريف دمشق/الغوطة", 33.51, 36.49], ["hauran", "حوران", 32.62, 36.1], ["jazeera", "الجزيرة السورية", 36.5, 40.75], ["euphrates", "حوض الفرات", 35.55, 39.35]];
+  const PLACES = [['ريف دمشق - الغوطة الشرقية', 33.5111, 36.4333], ['ريف دمشق - الزبداني', 33.7258, 36.0964], ['ريف دمشق - دوما', 33.57, 36.4],
+    ['حمص - الرستن', 34.9213, 36.7335], ['حمص - القصير', 34.5091, 36.5794], ['حماة - سهل الغاب', 35.3667, 36.4], ['حماة - سلمية', 35.0113, 37.0525],
+    ['حلب - مسكنة', 35.96, 38.05], ['حلب - السفيرة', 36.0772, 37.3711], ['درعا - إزرع', 32.8667, 36.25], ['الحسكة - رأس العين', 36.8483, 40.0631]];
+  const LOCATIONS = new Map([...GOVS.map(g => ['g:' + g[0], g]), ...REGIONS.map(g => ['r:' + g[0], g]), ...PLACES.map((p, i) => ['p:' + i, [i, ...p]])]
+    .map(([k, v]) => [k, [v[1], v[2], v[3]]]));
+  const LOC_GROUPS = [['المحافظات (مركز المحافظة)', GOVS.map(g => ['g:' + g[0], g[1]])], ['المناطق الزراعية', REGIONS.map(g => ['r:' + g[0], g[1]])],
+    ['مواقع محددة', PLACES.map((p, i) => ['p:' + i, p[0]])], ['', [['', 'إحداثيات مخصصة']]]];
+
+  let station = null;      // ملف المحطة المقروء
+  let exported = null;     // آخر نتيجة للتصدير
+  let runId = 0;           // يلغي نتيجة طلب قديم إذا تغيرت المدخلات
+
+  const options = (el, list) => { el.innerHTML = list.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(''); };
+  const crop = () => C.CROPS[+$('crop').value];
+  const source = () => document.querySelector('input[name=source]:checked').value;
+
+  function onCrop() {
+    options($('waterKey'), crop().water.map(k => [k, G.Crops.CROPS[k].name]));
+    onWater();
+  }
+  function onWater() { $('sowing').value = C.lastSowing(G.Crops.CROPS[$('waterKey').value].sowMonthDay, today()); }
+  function clearResults() { runId++; exported = null; $('results').innerHTML = ''; $('status').innerHTML = ''; busy(false); }
+  const busy = on => { $('runForecast').disabled = $('runAnalysis').disabled = on; };
+  const note = (kind, html) => `<div class="note ${kind}">${html}</div>`;
+
+  function numberOrNull(id) { const v = $(id).value.trim(); return v === '' ? null : Number(v); }
+
+  function field() {
+    const lat = numberOrNull('lat'), lon = numberOrNull('lon');
+    if (lat === null || lon === null || lat < 32 || lat > 37.5 || lon < 35.5 || lon > 42.5) throw new Error('أدخل إحداثيات داخل سورية');
+    if (!$('sowing').value) throw new Error('حدد تاريخ الزراعة');
+    const mode = $('mode').value, events = [];
+    if (mode !== 'rainfed') $('events').value.split('\n').forEach((line, i) => {
+      if (!line.trim()) return;
+      const [d, mm] = line.split(/[,;\t]/).map(s => s.trim()), date = C.isoDate(d);
+      if (!date || !(Number(mm) > 0)) throw new Error(`سطر الري ${i + 1} غير مفهوم. المثال: 2026-11-20, 40`);
+      events.push({ date, grossMm: Number(mm) });
+    });
+    const sys = G.Soils.SYSTEMS[$('system').value], dep = numberOrNull('depletion');
+    if (dep === null || dep < 0 || dep > 100) throw new Error('نقص الرطوبة عند الزراعة بين 0 و100');
+    return { lat, lon, elevationM: numberOrNull('elev'), sowing: $('sowing').value,
+      soil: { ...G.Soils.SOILS[$('soil').value], initialDepletionFrac: dep / 100, subsoilDepletionFrac: dep / 100 },
+      irrigation: { mode, efficiency: sys.ea, maxNetMm: sys.maxNetMm, events, forecastRainProbMin: 60 } };
+  }
+
+  /** الموازنة المائية، أو سبب تعذرها */
+  function balance(days, fld, notes) {
+    const usable = days.filter(d => d.date >= fld.sowing);
+    if (!usable.length) { notes.push('لا توجد بيانات بعد تاريخ الزراعة: لم تُحسب الموازنة المائية.'); return null; }
+    if (usable.some(d => !Number.isFinite(d.et0)) || usable.every(d => !Number.isFinite(d.rain))) {
+      notes.push('ET₀ أو المطر غير متوفرين: لم تُحسب الموازنة المائية، والإجهاد الكلي لا يشمل الماء.'); return null;
+    }
+    const first = usable[0].date, last = usable[usable.length - 1].date;
+    if (first > fld.sowing) notes.push(`البيانات تبدأ في ${first} بعد تاريخ الزراعة ${fld.sowing}: النتيجة لا تمثل الموسم كاملاً.`);
+    const noRain = usable.filter(d => !Number.isFinite(d.rain)).length;
+    if (noRain) notes.push(`${noRain} يوم دون قيمة مطر: حُسب مطرها صفراً.`);
+    const out = G.WaterBalance.run({ crop: G.Crops.get($('waterKey').value), soil: fld.soil, irrigation: fld.irrigation,
+      sowingDate: first > fld.sowing ? first : fld.sowing, endDate: last, weather: usable });
+    const missing = out.summary.missing + out.forecast.missing;
+    if (missing) notes.push(`${missing} يوم مفقود داخل الفترة: الموازنة قد تكون خاطئة.`);
+    return out;
+  }
+
+  async function nasaQuery(fld, start, end) {
+    const data = await G.Sources.nasa({ lat: fld.lat, lon: fld.lon, elevationM: fld.elevationM, siteType: $('siteType').value,
+      windFactor: numberOrNull('windFactor'), start, end, rain: $('rain').value });
+    if (fld.elevationM === null) data.notes.unshift(`اعتُمد ارتفاع خلية ناسا (${Math.round(data.elevationM)} م). أدخل ارتفاع حقلك لأنه يدخل في حساب ET₀.`);
+    return data;
+  }
+
+  function stationData() {
+    if (!station) throw new Error('اختر ملف المحطة أولاً');
+    const info = [['المصدر', 'محطة أرضية (ملف)'], ['الملف', station.name], ['صفوف مقبولة', station.days.length], ['صفوف مرفوضة', station.errors.length]];
+    return { days: station.days, info, notes: [] };
+  }
+
+  async function readFile(file) {
+    station = null; clearResults();
+    if (!file) { $('fileStatus').innerHTML = ''; return; }
+    try {
+      let table;
+      if (/\.xlsx$/i.test(file.name)) {
+        if (!window.XLSX) throw new Error('مكتبة Excel لم تُحمّل (تحتاج إنترنت). احفظ الملف بصيغة CSV.');
+        const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+        table = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' });
+      } else {
+        const lines = (await file.text()).replace(/^﻿/, '').split(/\r?\n/);
+        const sep = lines[0].includes(';') ? ';' : lines[0].includes('\t') ? '\t' : ',';
+        table = lines.map(l => l.split(sep).map(v => sep === ',' ? v.trim() : v.trim().replace(',', '.')));
+      }
+      const lat = numberOrNull('lat'), elevationM = numberOrNull('elev');
+      const parsed = C.parseStation(table, { lat, elevationM: elevationM ?? 0 });
+      if (!parsed.days.length) throw new Error('لا توجد صفوف صالحة. ' + parsed.errors.slice(0, 3).join('، '));
+      station = { ...parsed, name: file.name, table };
+      $('fileStatus').innerHTML = note(parsed.errors.length ? 'warn' : 'ok', `${parsed.days.length} يوماً مقبولاً (${parsed.days[0].date} → ${parsed.days[parsed.days.length - 1].date})` +
+        (parsed.errors.length ? `<br>${parsed.errors.length} صفاً مرفوضاً:<br>${parsed.errors.slice(0, 5).map(esc).join('<br>')}` : ''));
+    } catch (e) { $('fileStatus').innerHTML = note('bad', esc(e.message)); }
+  }
+
+  // إعادة قراءة الملف بإحداثيات وارتفاع الحقل الحاليين (تدخل في ET0)
+  function refreshStation() {
+    if (station) station = { ...station, ...C.parseStation(station.table, { lat: numberOrNull('lat'), elevationM: numberOrNull('elev') ?? 0 }) };
+  }
+
+  async function run(kind) {
+    clearResults(); const id = runId; busy(true);
+    $('status').innerHTML = note('', '<span class="spin"></span> جاري الحساب... (أول مرة قد تستغرق دقيقة لتنزيل الأرشيف)');
+    try {
+      const html = kind === 'forecast' ? await runForecast() : await runAnalysis();
+      if (id !== runId) return;
+      $('status').innerHTML = ''; exported = html.exported; $('results').innerHTML = html.html;
+      const b = $('export'); if (b) b.onclick = doExport; wireCharts();
+    } catch (e) {
+      if (id === runId) $('status').innerHTML = note('bad', esc(e.message));
+    } finally { if (id === runId) busy(false); }
+  }
+
+  const infoBlock = (info, notes) => note('', info.map(([k, v]) => `<b>${esc(k)}:</b> ${k === 'الفترة' ? `<bdi dir="ltr">${esc(v)}</bdi>` : esc(v)}`).join(' · ')) +
+    (notes.length ? note('warn', notes.map(esc).join('<br>')) : '');
+  const kpi = (v, t) => `<div class="kpi"><b>${esc(v)}</b>${esc(t)}</div>`;
+  const table = (head, rows) => `<div class="table"><table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` +
+    rows.map(r => `<tr class="${r.cls || ''}">${r.cells.map(c => `<td${/^[-\d]/.test(c) ? ' dir="ltr"' : ''}>${esc(c)}</td>`).join('')}</tr>`).join('') + '</tbody></table></div>';
+
+  // ---------- المخططات (SVG تفاعلي: محاور، تواريخ، نطاقات، تلميح، تبديل السلاسل)
+  const CHARTS = new Map(); let chartSeq = 0;
+  const MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
+  const niceMax = v => { if (!(v > 0)) return 1; const p = 10 ** Math.floor(Math.log10(v)), m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; };
+  /** series: [{key,label,type:'line'|'area'|'bar',cls,off?}]  opts: {title,unit,max,bands:[[from,to,cls]],decimals} */
+  function chart(rows, series, opts) {
+    if (rows.length < 2) return '';
+    const id = 'ch' + (++chartSeq), W = 1000, H = 300, L = 46, R = 14, T = 14, B = 34, n = rows.length;
+    const max = opts.max ?? niceMax(Math.max(0, ...series.flatMap(s => rows.map(r => r[s.key]).filter(Number.isFinite))));
+    const x = i => L + (i + 0.5) * (W - L - R) / n, y = v => T + (1 - Math.min(v, max) / max) * (H - T - B), bw = Math.max(1, (W - L - R) / n * 0.7);
+    const bands = (opts.bands || []).map(([a, b, c]) => `<rect class="${c}" x="${L}" y="${y(b)}" width="${W - L - R}" height="${y(a) - y(b)}"/>`).join('');
+    const grid = [0, 0.25, 0.5, 0.75, 1].map(k => `<line class="ch-grid" x1="${L}" x2="${W - R}" y1="${y(max * k)}" y2="${y(max * k)}"/><text class="ch-text" x="${L - 6}" y="${y(max * k) + 4}" text-anchor="end">${+(max * k).toFixed(1)}</text>`).join('');
+    const ticks = []; let lastM = '';
+    rows.forEach((r, i) => { const m = r.date.slice(0, 7); if (m !== lastM && (i === 0 || i < n - 4)) { ticks.push(`<text class="ch-text" x="${x(i)}" y="${H - 12}" text-anchor="middle">${MONTHS[+m.slice(5) - 1]}${i === 0 || m.slice(5) === '01' ? ' ' + m.slice(0, 4) : ''}</text>`); } lastM = m; });
+    const layer = s => {
+      const pts = rows.map((r, i) => Number.isFinite(r[s.key]) ? [x(i), y(r[s.key])] : null);
+      if (s.type === 'bar') return rows.map((r, i) => Number.isFinite(r[s.key]) && r[s.key] > 0 ? `<rect class="${s.cls}" x="${x(i) - bw / 2}" y="${y(r[s.key])}" width="${bw}" height="${y(0) - y(r[s.key])}"/>` : '').join('');
+      const segs = []; let cur = []; pts.forEach(p => { if (p) cur.push(p); else if (cur.length) { segs.push(cur); cur = []; } }); if (cur.length) segs.push(cur);
+      return segs.map(sg => (s.type === 'area' ? `<path class="${s.cls} fill" d="M${sg[0][0]},${y(0)} ${sg.map(p => 'L' + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')} L${sg[sg.length - 1][0]},${y(0)} Z"/>` : '') +
+        `<polyline class="${s.cls}" fill="none" points="${sg.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`).join('');
+    };
+    CHARTS.set(id, { rows, series, opts, x, W, n });
+    return `<figure class="chart" data-chart="${id}"><figcaption>${esc(opts.title)} <span class="hint">(${esc(opts.unit)})</span></figcaption>
+      <div class="legend">${series.map((s, k) => `<label><input type="checkbox" data-k="${k}" ${s.off ? '' : 'checked'}><span class="sw ${s.cls}"></span>${esc(s.label)}</label>`).join('')}</div>
+      <div class="plot"><svg viewBox="0 0 ${W} ${H}" direction="ltr" role="img" aria-label="${esc(opts.title)}">${bands}${grid}${ticks.join('')}
+      ${series.map((s, k) => `<g data-s="${k}" ${s.off ? 'hidden' : ''}>${layer(s)}</g>`).join('')}<line class="ch-cursor" x1="0" x2="0" y1="${T}" y2="${H - B}" hidden/></svg><div class="tip" hidden></div></div></figure>`;
+  }
+  function wireCharts() {
+    document.querySelectorAll('figure.chart').forEach(fig => {
+      const c = CHARTS.get(fig.dataset.chart); if (!c) return;
+      const svg = fig.querySelector('svg'), tip = fig.querySelector('.tip'), cur = fig.querySelector('.ch-cursor'), plot = fig.querySelector('.plot');
+      fig.querySelectorAll('.legend input').forEach(cb => cb.onchange = () => { svg.querySelector(`g[data-s="${cb.dataset.k}"]`).toggleAttribute('hidden', !cb.checked); });
+      const move = e => {
+        const r = svg.getBoundingClientRect(), vx = (e.clientX - r.left) / r.width * c.W;
+        const i = Math.max(0, Math.min(c.n - 1, Math.round((vx - 46 - 0.5 * (c.W - 60) / c.n) / ((c.W - 60) / c.n))));
+        const row = c.rows[i], dec = c.opts.decimals ?? 0;
+        cur.removeAttribute('hidden'); cur.setAttribute('x1', c.x(i)); cur.setAttribute('x2', c.x(i));
+        tip.innerHTML = `<b dir="ltr">${row.date}</b>` + c.series.map((s, k) => fig.querySelector(`.legend input[data-k="${k}"]`).checked
+          ? `<div><span class="sw ${s.cls}"></span>${esc(s.label)}: <bdi dir="ltr">${Number.isFinite(row[s.key]) ? row[s.key].toFixed(dec) : '—'}</bdi></div>` : '').join('');
+        tip.hidden = false;
+        const pr = plot.getBoundingClientRect(), left = e.clientX - pr.left, flip = left > pr.width / 2;
+        tip.style.left = flip ? 'auto' : Math.min(left + 14, pr.width - 150) + 'px'; tip.style.right = flip ? Math.min(pr.width - left + 14, pr.width - 150) + 'px' : 'auto';
+      };
+      svg.onpointermove = move; svg.onpointerdown = move;
+      svg.onpointerleave = () => { tip.hidden = true; cur.setAttribute('hidden', ''); };
+    });
+  }
+  const stressChart = rows => chart(rows.map(r => ({ date: r.date, total: r.total * 100, heat: r.heat * 100, rad: r.rad * 100, water: r.water === null ? null : r.water * 100 })),
+    [{ key: 'total', label: 'الإجهاد الكلي', type: 'area', cls: 's-total' }, { key: 'heat', label: 'حراري', type: 'line', cls: 's-heat' },
+     { key: 'rad', label: 'ضوئي', type: 'line', cls: 's-rad' }, { key: 'water', label: 'مائي', type: 'line', cls: 's-water' }],
+    { title: 'الإجهاد اليومي', unit: '%', max: 100, bands: [[40, 60, 'band-mid'], [60, 100, 'band-high']], decimals: 0 });
+  const waterChart = rows => chart(rows.map(r => ({ date: r.date, rain: r.rain, irr: r.balance ? r.balance.Inet : null, et0: r.et0, etc: r.balance ? r.balance.ETc : null })),
+    [{ key: 'rain', label: 'مطر', type: 'bar', cls: 's-rain' }, { key: 'irr', label: 'ري صافٍ', type: 'bar', cls: 's-irr' },
+     { key: 'et0', label: 'ET₀', type: 'line', cls: 's-et0' }, { key: 'etc', label: 'ETc', type: 'line', cls: 's-etc' }],
+    { title: 'الماء: مطر وري وبخر-نتح', unit: 'مم/يوم', decimals: 1 });
+
+  async function runAnalysis() {
+    const fld = field(), cr = crop();
+    let data, from = '', to = '9999';
+    if (source() === 'nasa') {
+      from = $('start').value; to = $('end').value;
+      if (!from || !to || to < from) throw new Error('حدد فترة صحيحة');
+      // الموازنة تبدأ من تاريخ الزراعة حتى لو بدأت فترة التقرير بعده
+      data = await nasaQuery(fld, fld.sowing < from ? fld.sowing : from, to);
+    } else { refreshStation(); data = stationData(); }
+    const notes = [...data.notes], wb = balance(data.days, fld, notes);
+    const days = data.days.filter(d => d.date >= fld.sowing && d.date >= from && d.date <= to);
+    const { rows, summary } = C.analyze(days, cr, wb);
+    if (!summary) throw new Error('لا توجد أيام ضمن موسم المحصول. راجع تاريخ الزراعة والفترة.');
+    if (rows.some(r => !Number.isFinite(r.rs))) notes.push('الإشعاع غير متوفر في بعض الأيام: إجهادها الضوئي حُسب صفراً.');
+    const s = summary;
+    const head = ['التاريخ', 'صغرى', 'عظمى', 'إشعاع', 'مطر', 'ET0', '±ET0', 'GDD', 'GDD تراكمي', 'الطور', 'Ks', 'ري صافٍ', 'حراري', 'ضوئي', 'مائي', 'كلي', 'المستوى'];
+    const cells = r => [r.date, f(r.tmin), f(r.tmax), f(r.rs), f(r.rain), f(r.et0, 2), f(r.et0Unc, 2), f(r.gdd), f(r.gddCum, 0), r.balance?.StageName ?? '—',
+      f(r.balance?.Ks, 2), f(r.balance?.Inet), pct(r.heat), pct(r.rad), pct(r.water), pct(r.total), r.level];
+    let html = infoBlock(data.info, notes) + '<div class="kpis">' + kpi(f(s.gdd, 0), 'GDD') + kpi(pct(s.heat), 'إجهاد حراري') + kpi(pct(s.rad), 'إجهاد ضوئي') +
+      kpi(pct(s.water), 'إجهاد مائي') + kpi(pct(s.total), `كلي — ${s.level}`) + kpi(`${s.stressDays}/${s.days}`, 'أيام إجهاد') + kpi(s.stage ?? '—', 'طور النمو');
+    if (wb) html += kpi(f(wb.summary.ETc, 0), 'ETc مم منذ الزراعة') + kpi(f(wb.summary.P, 0), 'مطر مم منذ الزراعة') + kpi(f(wb.summary.Igross, 0), 'ري إجمالي مم منذ الزراعة');
+    html += '</div>' + stressChart(rows) + (rows.some(r => Number.isFinite(r.et0)) ? waterChart(rows) : '') + table(head, rows.map(r => ({ cells: cells(r), cls: r.total > 0.6 ? 'sev2' : r.total > 0.4 ? 'sev1' : '' }))) +
+      '<button class="primary" id="export">💾 تصدير النتائج</button>';
+    return { html, exported: { name: 'analysis', head, rows: rows.map(cells), info: [...data.info, ...fieldInfo(fld), ...notes.map(n => ['تنبيه', n])] } };
+  }
+
+  const fieldInfo = fld => [['المحصول', crop().name], ['معاملات الماء', G.Crops.CROPS[$('waterKey').value].name], ['تاريخ الزراعة', fld.sowing],
+    ['الإحداثيات', `${fld.lat}, ${fld.lon}`], ['التربة', fld.soil.name], ['نقص الرطوبة عند الزراعة %', $('depletion').value], ['نمط الري', $('mode').selectedOptions[0].text]];
+
+  async function runForecast() {
+    const fld = field(), cr = crop(), now = today(), notes = [];
+    const watch = numberOrNull('frostWatch'), danger = numberOrNull('frostDanger');
+    if (watch === null || danger === null) throw new Error('أدخل حدي الصقيع');
+    // التاريخ: من الزراعة حتى أمس
+    let history = [], info = [];
+    if (fld.sowing < now) {
+      try {
+        let data;
+        if (source() === 'nasa') data = await nasaQuery(fld, fld.sowing, C.addDays(now, -1));
+        else { refreshStation(); data = stationData(); }
+        history = data.days.filter(d => d.date >= fld.sowing && d.date < now); info = data.info; notes.push(...data.notes);
+      } catch (e) { notes.push('البيانات التاريخية: ' + e.message); }
+    }
+    const lastHist = history.length ? history[history.length - 1].date : C.addDays(fld.sowing, -1);
+    const gap = Math.round((Date.parse(now) - Date.parse(lastHist)) / 864e5) - 1;
+    const got = await G.Sources.forecast(fld.lat, fld.lon, Math.min(92, Math.max(0, gap)));
+    const om = got.days;
+    if (got.note) notes.push(got.note);
+    if (om.length && om[0].date > C.addDays(lastHist, 1) && history.length) notes.push('توجد أيام مفقودة بين البيانات التاريخية والتوقعات: توصية الري قد تكون خاطئة.');
+    const future = om.filter(d => d.date >= now);
+    if (!future.length) throw new Error('لم تصل أيام توقع');
+    const weather = history.concat(om.filter(d => d.date > lastHist));
+    if (gap > 0) info.push(['سد الفجوة', `حتى ${Math.min(gap, 92)} يوماً من تحليل النموذج (${got.source})`]);
+    info.push(['التوقعات', `${got.source}: ${future[0].date} → ${future[future.length - 1].date}`]);
+
+    const season = C.seasonStatus(cr.calendar, +now.slice(5, 7));
+    let wb = null;
+    if (fld.sowing > now) notes.push('تاريخ الزراعة في المستقبل: لا موازنة مائية بعد.');
+    else if (gap > 92) notes.push('الفجوة بين البيانات التاريخية واليوم تتجاوز 92 يوماً: لا يمكن حساب الموازنة. استخدم بيانات ناسا أو ملفاً أحدث.');
+    else wb = balance(weather, fld, notes);
+
+    const w = C.warnings(future, cr, { watch, danger });
+    let html = infoBlock(info, notes);
+    if (season !== 'in') html += note('warn', season === 'pre' ? `📅 ${esc(cr.name)}: قبل موسم الزراعة. النتائج للتخطيط فقط.`
+      : `⛔ ${esc(cr.name)}: خارج الموسم حسب التقويم الزراعي. لا توصية ري؛ إنذارات الطقس معروضة للمعلومة.`);
+
+    // خلاصة الإنذار
+    const lines = [];
+    if (w.frostDays) lines.push(`❄️ ${w.frostDays} يوم فيه خطر أو احتمال صقيع`);
+    if (w.heatDays) lines.push(`🌡️ ${w.heatDays} يوم أعلى من المدى الحراري الأمثل`);
+    w.waves.forEach(d => lines.push(`🔥 موجة حر (3 أيام متتالية فأكثر) تبدأ ${d}`));
+    const worst = Math.max(...w.list.map(x => x.sev));
+    html += note(worst === 2 ? 'bad' : worst === 1 ? 'warn' : 'ok', lines.length ? lines.map(esc).join('<br>') : '✅ لا إنذار صقيع أو حرارة خلال أيام التوقع.');
+
+    // توصية الري
+    if (wb && season === 'in') {
+      const t = wb.recommendation.today, a = wb.recommendation.alert;
+      let text, kind = 'ok';
+      if (t.action === 'harvested') text = 'انتهى موسم المحصول حسب مراحل النمو: لا توصية ري.';
+      else if (fld.irrigation.mode === 'rainfed') { kind = t.action === 'irrigate' ? 'warn' : 'ok'; text = t.action === 'irrigate' ? '💧 زراعة بعلية: المحصول تحت إجهاد مائي أو على حدّه.' : '💧 زراعة بعلية: رطوبة التربة فوق حد الإجهاد.'; }
+      else if (t.action === 'irrigate') { kind = 'bad'; text = `💧 اروِ الآن: صافي ${t.netMm} مم، إجمالي ${t.grossMm} مم (${t.m3PerDunum} م³/دونم).`; }
+      else if (a && a.plan.length) { kind = 'warn'; text = '💧 ريات متوقعة: ' + a.plan.map(p => `${p.date}: ${p.grossMm} مم${p.weak ? ' (تقدير ضعيف)' : ''}`).join('، '); }
+      else if (a && a.firstNeedDate) { kind = 'warn'; text = `💧 يُتوقع أن تحتاج للري في ${a.firstNeedDate}.`; }
+      else if (a && a.weakNeedDate) text = `💧 لا حاجة للري قريباً؛ تقدير ضعيف لحاجة في ${a.weakNeedDate}.`;
+      else text = '💧 لا حاجة للري خلال أيام التوقع.';
+      html += note(kind, esc(text));
+    }
+
+    const byDate = new Map((wb ? wb.days : []).map(d => [d.Date, d]));
+    const head = ['التاريخ', 'عظمى', 'صغرى', 'إشعاع', 'مطر', 'احتماله %', 'ET0', 'ETc', 'Ks', 'حراري', 'ضوئي', 'مائي', 'كلي', 'إنذار الطقس'];
+    const rows = future.map((d, i) => {
+      const b = byDate.get(d.date), h = C.heatStress(d.tmin, d.tmax, cr), r = Number.isFinite(d.rs) ? C.radStress(d.rs, cr) : 0,
+        ws = b && b.Stage < 4 && !b.MissingWeather ? 1 - b.Ks : null, total = C.totalStress(h, r, ws ?? 0);
+      return { cls: `fc ${w.list[i].sev ? 'sev' + w.list[i].sev : ''}`, cells: [d.date + (d.weak ? ' *' : ''), f(d.tmax), f(d.tmin), f(d.rs), f(d.rain), f(d.rainProb, 0), f(d.et0, 2),
+        b && b.Stage < 4 ? f(b.ETc, 2) : '—', b && b.Stage < 4 ? f(b.Ks, 2) : '—', pct(h), pct(r), pct(ws), pct(total), w.list[i].flags.map(x => x.text).join('، ') || 'آمن'] };
+    });
+    html += table(head, rows) + '<p class="hint">* تقدير ضعيف الدقة (بعد اليوم الخامس).</p><button class="primary" id="export">💾 تصدير النتائج</button>';
+    return { html, exported: { name: 'forecast', head, rows: rows.map(r => r.cells), info: [...info, ...fieldInfo(fld), ...notes.map(n => ['تنبيه', n])] } };
+  }
+
+  function download(name, text) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' }));
+    a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  // القيم الرقمية تبقى أرقاماً في Excel
+  const typed = v => /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : /^-?\d+(\.\d+)?%$/.test(v) ? Number(v.slice(0, -1)) / 100 : v;
+  function doExport() {
+    if (!exported) return;
+    const name = `gcsar_${exported.name}_${today()}`;
+    if (window.XLSX) {
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([exported.head, ...exported.rows.map(r => r.map(typed))]), 'النتائج');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(exported.info), 'المصدر');
+      XLSX.writeFile(wb, name + '.xlsx');
+    } else {
+      const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      download(name + '.csv', [exported.head, ...exported.rows, [], ...exported.info].map(r => r.map(q).join(',')).join('\n'));
+    }
+  }
+
+  // ---------- التهيئة
+  options($('crop'), C.CROPS.map((c, i) => [i, c.name]));
+  $('location').innerHTML = LOC_GROUPS.map(([g, list]) => (g ? `<optgroup label="${esc(g)}">` : '') + list.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('') + (g ? '</optgroup>' : '')).join('');
+  options($('soil'), Object.entries(G.Soils.SOILS).map(([k, v]) => [k, v.name])); $('soil').value = 'loam';
+  options($('system'), Object.entries(G.Soils.SYSTEMS).map(([k, v]) => [k, v.name]));
+  const setLocation = () => { const l = LOCATIONS.get($('location').value); if (l) { $('lat').value = l[1]; $('lon').value = l[2]; $('elev').value = ''; } };
+  $('location').onchange = setLocation; setLocation();
+  $('lat').oninput = $('lon').oninput = () => { $('location').value = ''; };
+  $('crop').onchange = onCrop; $('waterKey').onchange = onWater; onCrop();
+  $('mode').onchange = () => { $('eventsBox').hidden = $('mode').value === 'rainfed'; };
+  document.querySelectorAll('input[name=source]').forEach(r => r.onchange = () => { $('nasaBox').hidden = source() !== 'nasa'; $('stationBox').hidden = source() !== 'station'; });
+  $('setup').addEventListener('change', e => { if (e.target.id !== 'file') clearResults(); });
+  $('file').onchange = e => readFile(e.target.files[0]);
+  $('template').onclick = () => download('station_template.csv', 'date,tmin,tmax,rs,rain,u2,rhmin,rhmax,et0\n');
+  $('start').value = C.addDays(today(), -120); $('end').value = C.addDays(today(), -7);
+  let modeChosen = false;   // لا نغيّر نمط الري إذا اختاره المستخدم
+  $('mode').addEventListener('change', () => { modeChosen = true; });
+  document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('nav button').forEach(x => { x.classList.toggle('active', x === b); x.setAttribute('aria-selected', x === b); });
+    document.querySelectorAll('.tab').forEach(s => { s.hidden = s.id !== b.dataset.tab; });
+    if (!modeChosen) $('mode').value = b.dataset.tab === 'analyzer' ? 'scheduled' : 'actual';
+    $('eventsBox').hidden = $('mode').value === 'rainfed';
+    $('setup').hidden = b.dataset.tab === 'about'; clearResults();
+  });
+  $('check').onclick = async () => {
+    $('check').disabled = true; $('checkResult').innerHTML = note('', '⏳ جاري الفحص...');
+    const list = await G.Sources.check();
+    $('checkResult').innerHTML = note(list.every(x => x.ok) ? 'ok' : 'warn',
+      list.map(x => `${x.ok ? '✅' : '❌'} <bdi dir="ltr">${esc(x.host)}</bdi>: ${esc(x.message)}`).join('<br>') +
+      (list.some(x => x.ok) ? '' : '<br>لا يصل أي خادم: تأكد من الإنترنت، وافتح الملف بعد تنزيله في متصفح Chrome أو Edge أو Firefox، لا داخل نافذة المعاينة.'));
+    $('check').disabled = false;
+  };
+  // حفظ آخر إعدادات (اختياري: يعمل التطبيق بدونه)
+  const KEEP = ['crop', 'waterKey', 'sowing', 'location', 'lat', 'lon', 'elev', 'soil', 'depletion', 'mode', 'system', 'siteType', 'windFactor', 'rain', 'frostWatch', 'frostDanger', 'events'];
+  try {
+    const saved = JSON.parse(localStorage.getItem('gcsar.form.v1') || 'null');
+    if (saved) {
+      if (saved.crop !== undefined) { $('crop').value = saved.crop; onCrop(); }
+      KEEP.forEach(k => { if (saved[k] !== undefined && k !== 'crop' && $(k)) $(k).value = saved[k]; });
+      if (saved.mode) { modeChosen = true; $('eventsBox').hidden = $('mode').value === 'rainfed'; }
+    }
+  } catch (e) { }
+  document.addEventListener('change', () => { try { localStorage.setItem('gcsar.form.v1', JSON.stringify(Object.fromEntries(KEEP.map(k => [k, $(k).value])))); } catch (e) { } });
+  $('runForecast').onclick = () => run('forecast');
+  $('runAnalysis').onclick = () => run('analysis');
+})();
+
+</script>
+</body>
+</html>
