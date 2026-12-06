@@ -55,7 +55,7 @@
         if (Object.values(x).some(n => n === null || n === undefined) || rain.mm === null || rain.mm === undefined) { skipped++; return; }
         const date = `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`, c = engine.correct(site, { date, ...x }, res);
         if (rain.src === 'provisional') provisional++;
-        days.push({ date, tmin: c.tmin, tmax: c.tmax, rs: c.rs, rain: rain.mm, rainSrc: rain.src, et0: c.et0, et0Unc: c.unc, u2: c.u2,
+        days.push({ date, tmin: c.tmin, tmax: c.tmax, rs: c.rs, rain: rain.mm, rainSrc: rain.src, et0: c.et0, et0Unc: c.unc, u2: c.u2, tdew: c.tdew,
           rhmin: G.Fao56.rhMin({ DewPoint_C: c.tdew, Tmax_C: c.tmax }), kind: 'obs' });
       });
     }

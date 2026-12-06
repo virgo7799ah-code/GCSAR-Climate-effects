@@ -31,7 +31,7 @@
   }
   function onWater() { $('sowing').value = C.lastSowing(G.Crops.CROPS[$('waterKey').value].sowMonthDay, today()); }
   function clearResults() { runId++; exported = null; $('results').innerHTML = ''; $('status').innerHTML = ''; busy(false); }
-  const busy = on => { $('runForecast').disabled = $('runAnalysis').disabled = on; };
+  const busy = on => { $('runForecast').disabled = $('runAnalysis').disabled = $('runClimate').disabled = on; };
   const note = (kind, html) => `<div class="note ${kind}">${html}</div>`;
 
   function numberOrNull(id) { const v = $(id).value.trim(); return v === '' ? null : Number(v); }
@@ -117,7 +117,7 @@
     clearResults(); const id = runId; busy(true);
     $('status').innerHTML = note('', '<span class="spin"></span> جاري الحساب... (أول مرة قد تستغرق دقيقة لتنزيل الأرشيف)');
     try {
-      const html = kind === 'forecast' ? await runForecast() : await runAnalysis();
+      const html = kind === 'forecast' ? await runForecast() : kind === 'climate' ? await runClimate() : await runAnalysis();
       if (id !== runId) return;
       $('status').innerHTML = ''; exported = html.exported; $('results').innerHTML = html.html;
       const b = $('export'); if (b) b.onclick = doExport; wireCharts();
@@ -212,6 +212,71 @@
     html += '</div>' + stressChart(rows) + (rows.some(r => Number.isFinite(r.et0)) ? waterChart(rows) : '') + table(head, rows.map(r => ({ cells: cells(r), cls: r.total > 0.6 ? 'sev2' : r.total > 0.4 ? 'sev1' : '' }))) +
       '<button class="primary" id="export">💾 تصدير النتائج</button>';
     return { html, exported: { name: 'analysis', head, rows: rows.map(cells), info: [...data.info, ...fieldInfo(fld), ...notes.map(n => ['تنبيه', n])] } };
+  }
+
+  // ---------- التغير المناخي وسيناريوهات متعددة
+  const STAGES = ['طور البداية', 'طور التطور', 'منتصف الموسم', 'نهاية الموسم'];
+  const pp = v => (v * 100).toFixed(1) + '%';
+  function dominantStage(shares) { let k = 0; shares.forEach((x, i) => { if (x > shares[k]) k = i; }); return shares[k] > 0 ? STAGES[k] : ''; }
+
+  /** جملة النتيجة لسيناريو: نسبة الانخفاض المحتمل عن الغلة المحتملة وتوزيعها على العوامل */
+  function scenarioSentence(r) {
+    const a = r.agg; if (!a) return 'لا مواسم صالحة للحساب.';
+    const parts = [];
+    const add = (k, name, extra) => { if (a.attrib[k] >= 0.0005) parts.push(`<b>${pp(a.attrib[k])}</b> بسبب ${name}${dominantStage(a.stages[k]) ? ` (أشدها في ${dominantStage(a.stages[k])})` : ''}${extra || ''}`); };
+    add('heat', 'الحرارة العالية خلال فترة النمو'); add('water', 'الإجهاد المائي خلال فترة النمو'); add('frost', 'الصقيع');
+    return `قد تنخفض الإنتاجية بنحو <b>${pp(a.total)}</b> عن الغلة المحتملة (بين ${pp(a.min)} و${pp(a.max)} حسب الموسم)` +
+      (parts.length ? ': ' + parts.join('، ') + '.' : '، ولا يظهر إجهاد يُذكر.');
+  }
+
+  function climateBars(results) {
+    const top = Math.max(0.1, ...results.map(r => r.agg ? r.agg.total : 0)) * 1.08;
+    const row = r => { const a = r.agg, w = k => a ? (a.attrib[k] / top * 100).toFixed(2) : 0;
+      return `<div class="srow"><b>${esc(r.scenario.name)} <small>(ΔT ${r.scenario.dT > 0 ? '+' : ''}${r.scenario.dT}°م، ΔP ${r.scenario.dRain > 0 ? '+' : ''}${r.scenario.dRain}%)</small> — ${a ? pp(a.total) : '—'}</b>` +
+        `<div class="sbar" title="الانخفاض عن الغلة المحتملة">${['heat', 'water', 'frost'].map(k => `<i class="seg-${k}" style="width:${w(k)}%" title="${k === 'heat' ? 'حرارة' : k === 'water' ? 'ماء' : 'صقيع'}: ${a ? pp(a.attrib[k]) : ''}"></i>`).join('')}</div></div>`; };
+    return `<figure class="chart"><figcaption>الانخفاض المحتمل عن الغلة المحتملة وأسبابه</figcaption>` + results.map(row).join('') +
+      `<div class="legend"><span><span class="sw seg-heat"></span> حرارة عالية</span> <span><span class="sw seg-water"></span> إجهاد مائي</span> <span><span class="sw seg-frost"></span> صقيع</span></div></figure>`;
+  }
+
+  async function runClimate() {
+    const fld = field(), cr = crop(), notes = [], now = today();
+    const years = Math.round(numberOrNull('cYears') ?? 5); if (!(years >= 1 && years <= 10)) throw new Error('عدد المواسم بين 1 و10');
+    const mmdd = G.Crops.CROPS[$('waterKey').value].sowMonthDay;
+    const params = { ky: numberOrNull('cKy') ?? 1, heatBeta: numberOrNull('cBeta') ?? 1, frostDanger: numberOrNull('cDanger') ?? -2 };
+    const fl = numberOrNull('cFrost'); if (fl !== null && fl >= 0) params.frostLoss = [0, 0.1 * fl, fl, 0.4 * fl];
+    const scenarios = [{ name: 'الأساس (المرصود)', dT: 0, dRain: 0 }];
+    document.querySelectorAll('#scTable tbody tr').forEach((tr, i) => { if (!i) return; const n = tr.querySelector('.scName').value.trim() || `سيناريو ${i}`;
+      const dT = Number(tr.querySelector('.scT').value), dRain = Number(tr.querySelector('.scP').value);
+      if (!Number.isFinite(dT) || !Number.isFinite(dRain) || dRain <= -100) throw new Error(`قيم السيناريو «${n}» غير صالحة`);
+      scenarios.push({ name: n, dT, dRain }); });
+    let data;
+    if (source() === 'nasa') {
+      const lastS = C.lastSowing(mmdd, C.addDays(now, -7)), y0 = +lastS.slice(0, 4) - years;
+      data = await nasaQuery(fld, `${y0}-${mmdd}`, C.addDays(now, -7));
+    } else { refreshStation(); data = stationData(); }
+    notes.push(...data.notes);
+    const ds = data.days; if (ds.length < 200) throw new Error('البيانات أقصر من موسم كامل');
+    const y1 = +ds[0].date.slice(0, 4), y2 = +ds[ds.length - 1].date.slice(0, 4), sowings = [];
+    for (let y = y1; y <= y2; y++) { const d = `${y}-${mmdd}`; if (d >= ds[0].date) sowings.push(d); }
+    const site = { lat: fld.lat, lon: fld.lon, elevationM: fld.elevationM ?? data.elevationM ?? 0 };
+    const ev = G.Climate.evaluate(ds, scenarios, sowings, { waterCrop: G.Crops.get($('waterKey').value), soil: fld.soil, irrigation: fld.irrigation, cropC: cr, params, site }, years);
+    if (!ev.seasons.length) throw new Error('لا يوجد موسم كامل صالح في البيانات: ' + ev.skipped.map(x => `${x.sowing}: ${x.reason}`).join('، '));
+    if (ev.skipped.length) notes.push('مواسم مستبعدة: ' + ev.skipped.map(x => `${x.sowing} (${x.reason})`).join('، '));
+    if (ev.results.some(r => r.approx)) notes.push('بعض الأيام تفتقد مركّبات نمان–مونتيث (نقطة الندى أو الإشعاع أو الرياح): عُدّل ET₀ بنسبة تقريبية مع الحرارة.');
+    notes.push('الغلة المحتملة = غلة موسم بلا إجهاد؛ النسب أدناه انخفاض عنها لا غلة مطلقة. معاملات الحساسية قيم أولية غير معايَرة حقلياً.');
+    const base = ev.results[0].agg;
+    let html = infoBlock([...data.info, ['المواسم', ev.seasons.join('، ')], ['نمط الري', $('mode').selectedOptions[0].text]], notes);
+    html += `<div class="kpis">${kpi(pp(base.total), 'انخفاض الأساس عن المحتملة')}${kpi(pp(base.attrib.heat), 'حرارة')}${kpi(pp(base.attrib.water), 'ماء')}${kpi(pp(base.attrib.frost), 'صقيع')}${kpi(String(base.n), 'مواسم')}</div>`;
+    html += climateBars(ev.results);
+    html += ev.results.map((r, i) => `<div class="note ${i ? '' : 'ok'}"><b>${esc(r.scenario.name)}:</b> ${scenarioSentence(r)}${i && r.agg ? ` الفرق عن الأساس: <b>${r.agg.total - base.total >= 0 ? '+' : ''}${((r.agg.total - base.total) * 100).toFixed(1)}</b> نقطة مئوية.` : ''}</div>`).join('');
+    const head = ['السيناريو', 'ΔT', 'ΔP%', 'الانخفاض الكلي %', 'حرارة %', 'ماء %', 'صقيع %', 'أدنى %', 'أعلى %', 'ETc مم', 'ETc المعدّل مم', 'مطر مم', 'ري إجمالي مم'];
+    const fx = v => (v * 100).toFixed(1);
+    const rows = ev.results.map(r => { const a = r.agg; return [r.scenario.name, r.scenario.dT, r.scenario.dRain, ...(a ? [fx(a.total), fx(a.attrib.heat), fx(a.attrib.water), fx(a.attrib.frost), fx(a.min), fx(a.max), f(a.ETc, 0), f(a.ETcAdj, 0), f(a.P, 0), f(a.Igross, 0)] : Array(10).fill('—'))].map(String); });
+    html += table(head, rows.map(c => ({ cells: c })));
+    const dh = ['الموسم', 'الأساس %', ...scenarios.slice(1).map(x => x.name + ' %')];
+    const drows = ev.seasons.map((sw, i) => [sw, ...ev.results.map(r => r.seasons[i] ? fx(r.seasons[i].total) : '—')]);
+    html += `<details><summary>تفصيل المواسم</summary>${table(dh, drows.map(c => ({ cells: c })))}</details><button class="primary" id="export">💾 تصدير النتائج</button>`;
+    return { html, exported: { name: 'climate', head, rows, info: [...data.info, ...fieldInfo(fld), ...notes.map(n => ['تنبيه', n])] } };
   }
 
   const fieldInfo = fld => [['المحصول', crop().name], ['معاملات الماء', G.Crops.CROPS[$('waterKey').value].name], ['تاريخ الزراعة', fld.sowing],
@@ -329,7 +394,7 @@
   document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
     document.querySelectorAll('nav button').forEach(x => { x.classList.toggle('active', x === b); x.setAttribute('aria-selected', x === b); });
     document.querySelectorAll('.tab').forEach(s => { s.hidden = s.id !== b.dataset.tab; });
-    if (!modeChosen) $('mode').value = b.dataset.tab === 'analyzer' ? 'scheduled' : 'actual';
+    if (!modeChosen) $('mode').value = b.dataset.tab === 'analyzer' || b.dataset.tab === 'climate' ? 'scheduled' : 'actual';
     $('eventsBox').hidden = $('mode').value === 'rainfed';
     $('setup').hidden = b.dataset.tab === 'about'; clearResults();
   });
@@ -354,4 +419,5 @@
   document.addEventListener('change', () => { try { localStorage.setItem('gcsar.form.v1', JSON.stringify(Object.fromEntries(KEEP.map(k => [k, $(k).value])))); } catch (e) { } });
   $('runForecast').onclick = () => run('forecast');
   $('runAnalysis').onclick = () => run('analysis');
+  $('runClimate').onclick = () => run('climate');
 })();

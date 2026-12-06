@@ -79,6 +79,17 @@ pre.eq { direction:ltr; text-align:left; margin:10px 14px; padding:12px 14px; ba
 footer { text-align:center; color:var(--muted); font-size:.75rem; padding:20px; }
 @media print { header, nav, #setup, .tab, #check, #checkResult, button, .legend, footer { display:none !important; } body { background:#fff; } .card, figure.chart { box-shadow:none; break-inside:avoid; } }
 @media (max-width:600px) { main { padding:10px; } .card { padding:12px; } }
+
+/* سيناريوهات المناخ */
+:root { --c-frost:#6a8caf; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --c-frost:#9bbbe0; } }
+:root[data-theme="dark"] { --c-frost:#9bbbe0; }
+.sbar { display:flex; height:26px; background:var(--bg-soft, rgba(128,128,128,.12)); border-radius:6px; overflow:hidden; direction:ltr; }
+.sbar i { display:block; height:100%; }
+.sbar .seg-heat { background:var(--c-heat); } .sbar .seg-water { background:var(--c-water); } .sbar .seg-frost { background:var(--c-frost); }
+.srow { margin:10px 0; } .srow b { display:block; margin-bottom:4px; }
+span.sw.seg-heat { background:var(--c-heat); } span.sw.seg-water { background:var(--c-water); } span.sw.seg-frost { background:var(--c-frost); }
+#scTable input { width:100%; min-width:70px; }
 </style>
 </head>
 <body>
@@ -89,6 +100,7 @@ footer { text-align:center; color:var(--muted); font-size:.75rem; padding:20px; 
   <nav role="tablist">
     <button role="tab" aria-selected="true" data-tab="forecaster" class="active">🌾 المتنبئ الزراعي</button>
     <button role="tab" aria-selected="false" data-tab="analyzer">🔬 المحلل البحثي</button>
+    <button role="tab" aria-selected="false" data-tab="climate">🌡️ التغير المناخي وسيناريوهات متعددة</button>
     <button role="tab" aria-selected="false" data-tab="about">📘 المنهجية والحدود</button>
   </nav>
 </header>
@@ -150,6 +162,30 @@ footer { text-align:center; color:var(--muted); font-size:.75rem; padding:20px; 
     </div>
     <p class="hint">في بيانات المحطة تُستخدم فترة الملف كلها.</p>
     <button class="primary" id="runAnalysis">تحليل</button>
+  </section>
+
+  <section class="card tab" id="climate" hidden>
+    <h2>التغير المناخي وسيناريوهات متعددة</h2>
+    <p class="hint">تُعاد حسابات مواسم سابقة مرصودة بعد تعديل الحرارة والمطر، والناتج <b>نسبة الانخفاض المحتمل في الإنتاجية عن الغلة المحتملة</b> (غلة موسم بلا إجهاد) موزعةً على الحرارة العالية والإجهاد المائي والصقيع، وليس رقم غلة. تاريخ الزراعة هنا هو الموعد السنوي لمحصول المعاملات المائية المختار.</p>
+    <div class="grid">
+      <label>عدد المواسم السابقة<input type="number" id="cYears" value="5" min="1" max="10"></label>
+    </div>
+    <div class="table"><table id="scTable"><thead><tr><th>السيناريو</th><th>ΔT °م (إضافة للحرارة)</th><th>ΔP % (تغير المطر)</th></tr></thead><tbody>
+      <tr><td>الأساس (المرصود)</td><td>0</td><td>0</td></tr>
+      <tr><td><input class="scName" value="احترار معتدل"></td><td><input type="number" class="scT" value="1" step="0.5"></td><td><input type="number" class="scP" value="-5" step="5"></td></tr>
+      <tr><td><input class="scName" value="احترار وجفاف"></td><td><input type="number" class="scT" value="2" step="0.5"></td><td><input type="number" class="scP" value="-15" step="5"></td></tr>
+      <tr><td><input class="scName" value="احترار شديد"></td><td><input type="number" class="scT" value="3" step="0.5"></td><td><input type="number" class="scP" value="-25" step="5"></td></tr>
+      <tr><td><input class="scName" value="سيناريو مخصص"></td><td><input type="number" class="scT" value="0" step="0.5"></td><td><input type="number" class="scP" value="-30" step="5"></td></tr>
+    </tbody></table></div>
+    <details><summary>معاملات الحساسية (قيم أولية تحتاج معايرة)</summary>
+      <div class="grid">
+        <label>Ky حساسية الغلة للماء<input type="number" id="cKy" value="1" step="0.1" min="0"></label>
+        <label>β حساسية الحرارة<input type="number" id="cBeta" value="1" step="0.1" min="0"></label>
+        <label>حد الصقيع المسبب للضرر °م<input type="number" id="cDanger" value="-2" step="0.5"></label>
+        <label>خسارة يوم صقيع خطر في منتصف الموسم (كسر)<input type="number" id="cFrost" value="0.05" step="0.01" min="0"></label>
+      </div>
+    </details>
+    <button class="primary" id="runClimate">حساب السيناريوهات</button>
   </section>
 
   <section class="card tab" id="about" hidden>
@@ -248,6 +284,20 @@ heat wave:      ≥ 3 consecutive days with Tmax > Topt,high</pre>
         <li>التوقعات بعد اليوم الخامس ضعيفة الدقة. مواقع المحافظات والمناطق نقاط تمثيلية، فاستخدم إحداثيات حقلك وارتفاعه للدقة.</li>
         <li>أداة دعم قرار بحثية: عاير حدود المحاصيل والأوزان حقلياً قبل الاعتماد التشغيلي.</li>
       </ul></details>
+
+    <details><summary>12) التغير المناخي والسيناريوهات: الانخفاض عن الغلة المحتملة</summary>
+<pre class="eq" dir="ltr">Tmin' = Tmin + ΔT      Tmax' = Tmax + ΔT      P' = P · (1 + ΔP/100)
+ET0' = Penman-Monteith(Tmin', Tmax', ea = e°(Tdew), Rs, u2)      (ea fixed)
+
+L_heat  = clamp01( β · Σ w_s · S_hot / Σ w_s )
+S_hot   = clamp01( (T̄ − Topt,high) / (Tmax − Topt,high) )
+L_water = clamp01( Ky · (1 − ETc,adj / ETc) )                    (FAO-33)
+L_frost = clamp01( Σ_days sev · γ_stage )     sev = 1 if Tmin ≤ −2 °C by default (adjustable)
+
+Loss    = 1 − (1 − L_heat)(1 − L_water)(1 − L_frost)
+share_i = Loss · ln(1 − L_i) / Σ_j ln(1 − L_j)       (Σ share_i = Loss)</pre>
+      <p>الغلة المحتملة هي غلة موسم بلا إجهاد، والناتج نسبة انخفاض عنها لا غلة مطلقة. تُعاد حسابات مواسم سابقة مرصودة بطريقة الفروق (Delta): نضيف ΔT إلى الحرارة الصغرى والعظمى ونضرب المطر بـ(1+ΔP)، مع إبقاء ضغط البخار الفعلي ثابتاً. تُجمع العوامل بالضرب لأن الفقد بعامل يقلل ما يتبقى للآخر، ثم يُوزَّع الفقد الكلي على العوامل بحصص لوغاريتمية مجموعها الفقد الكلي تماماً. ويُذكر الطور الأشد تأثراً لكل عامل. الإشعاع الشمسي لا يدخل في هذا الحساب.</p>
+      <p><b>الحدود:</b> معاملات الحساسية (β وأوزان الأطوار وخسائر الصقيع وKy) قيم أولية غير معايَرة بملاحظات حقلية؛ السيناريو لا يغيّر تباين الطقس ولا يشمل تأثير CO₂ ولا تغير مواعيد الزراعة؛ ولا يشمل الآفات والأمراض. النتائج للمقارنة بين السيناريوهات لا للتنبؤ بغلة حقل بعينه.</p></details>
   </section>
 
   <p><button type="button" class="link" id="check">🔌 فحص الاتصال</button></p>
@@ -1140,6 +1190,103 @@ const GCSAR_CORRECTION_VALIDATION={"source":"nashabiyah-nasa-power/results","met
 
 </script>
 <script>
+/* GCSAR.Climate — سيناريوهات التغير المناخي ونسبة الانخفاض المحتمل في الإنتاجية عن الغلة المحتملة.
+ * الغلة المحتملة = غلة موسم بلا إجهاد. الناتج نسبة فقد، لا رقم غلة.
+ *
+ * السيناريو (طريقة الفروق Delta): تُعاد حسابات موسم مرصود بعد إضافة ΔT إلى Tmin وTmax وضرب المطر في (1 + ΔP).
+ *   ET0 يُعاد بنمان–مونتيث بالحرارة الجديدة مع ثبات ضغط البخار الفعلي ea (Tdew ثابتة)؛ وإذا غابت المركّبات: نسبة (T̄+ΔT+17.8)/(T̄+17.8).
+ * الفقد بكل عامل (مضروباً لا مجموعاً):
+ *   حرارة عالية:  L_h = β · Σ w_s·S_hot / Σ w_s          S_hot = (T̄ − Topt,high)/(Tmax − Topt,high) محصورة في [0,1]
+ *   إجهاد مائي:   L_w = Ky · (1 − ETc,adj/ETc)           (FAO-33، موسمي)
+ *   صقيع:         L_f = Σ_أيام sev · γ_s                  sev = 1 إذا Tmin ≤ حد الضرر (افتراضي −2°م)، وإلا وزن المراقبة (صفر افتراضياً)
+ *   RY = (1−L_h)(1−L_w)(1−L_f)    الفقد الكلي = 1 − RY
+ *   حصة كل عامل = الفقد الكلي × ln(1−L_i) / Σ ln(1−L_j)   (مجموع الحصص = الفقد الكلي تماماً)
+ * معاملات الحساسية قيم أولية تحتاج معايرة حقلية. */
+(function (root) {
+  'use strict';
+  const G = root.GCSAR = root.GCSAR || {};
+  const DEFAULTS = { heatBeta: 1, heatW: [0.5, 1, 2, 1], frostDanger: -2, frostWatch: 0, watchWeight: 0, frostLoss: [0, 0.005, 0.05, 0.02], ky: 1 };
+  const clamp01 = x => Math.max(0, Math.min(1, x));
+  const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+  const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+
+  const hotStress = (tmin, tmax, c) => { const t = (tmin + tmax) / 2; if (t <= c.toptHigh) return 0; if (t >= c.tmax) return 1; const r = c.tmax - c.toptHigh; return r <= 0 ? 1 : (t - c.toptHigh) / r; };
+
+  /** ET0 بنمان–مونتيث لمركّبات يوم (tdew, rs, u2) عند حرارة معينة؛ ea ثابتة = e°(Tdew) */
+  function pmEt0(d, tmin, tmax, site) {
+    const F = G.Correction.fao, ra = F.extraterrestrial(G.Correction.doyOf(d.date), site.lat).ra, rso = F.clearSky(ra, site.elevationM);
+    const t = F.pmTerms(tmax, tmin, F.es(Math.min(d.tdew, tmin)), d.rs, d.u2, rso, site.elevationM);
+    return t.radiative + t.aerodynamic;
+  }
+
+  /** sc = { dT (°م), dRain (%) }  → { days, approx } */
+  function scenarioDays(days, sc, site) {
+    const dT = +sc.dT || 0, dR = +sc.dRain || 0; if (!dT && !dR) return { days, approx: 0 };
+    let approx = 0;
+    const out = days.map(d => {
+      const tmin = d.tmin + dT, tmax = d.tmax + dT, rain = Number.isFinite(d.rain) ? Math.max(0, d.rain * (1 + dR / 100)) : d.rain;
+      let et0 = d.et0;
+      if (dT && Number.isFinite(d.et0)) {
+        if ([d.tdew, d.rs, d.u2].every(Number.isFinite)) et0 = Math.max(0, pmEt0(d, tmin, tmax, site));
+        else { const t = (d.tmin + d.tmax) / 2; et0 = d.et0 * (t + dT + 17.8) / (t + 17.8); approx++; }
+      }
+      return { ...d, tmin, tmax, rain, et0, et0Unc: undefined };
+    });
+    return { days: out, approx };
+  }
+
+  /** ctx = { waterCrop, soil, irrigation, cropC (حدود الحرارة), params, site } */
+  function runSeason(days, sowing, ctx) {
+    const w = days.filter(d => d.date >= sowing);
+    if (!w.length || w[0].date > addDays(sowing, 5)) return { ok: false, skip: 'لا بيانات عند الزراعة' };
+    const out = G.WaterBalance.run({ crop: ctx.waterCrop, soil: ctx.soil, irrigation: ctx.irrigation, sowingDate: w[0].date, endDate: w[w.length - 1].date, weather: w });
+    const last = out.days[out.days.length - 1];
+    if (!last || last.Stage < 4) return { ok: false, skip: 'الموسم لم ينتهِ في البيانات' };
+    const gaps = out.summary.missing + out.forecast.missing; if (gaps > 2) return { ok: false, skip: `${gaps} يوماً مفقوداً` };
+    const P = { ...DEFAULTS, ...ctx.params }, byDate = new Map(w.map(d => [d.date, d])), sd = out.days.filter(d => d.Stage < 4);
+    let sw = 0, hs = 0, lf = 0; const hSt = [0, 0, 0, 0], fSt = [0, 0, 0, 0], wSt = [0, 0, 0, 0]; let deficit = 0;
+    for (const b of sd) {
+      const d = byDate.get(b.Date); if (!d) continue; const st = b.Stage;
+      const s = hotStress(d.tmin, d.tmax, ctx.cropC), ww = P.heatW[st]; sw += ww; hs += ww * s; hSt[st] += ww * s;
+      const sev = d.tmin <= P.frostDanger ? 1 : d.tmin <= P.frostWatch ? P.watchWeight : 0, l = sev * P.frostLoss[st]; lf += l; fSt[st] += l;
+      const def = Math.max(0, b.ETc - b.ETcAdj); deficit += def; wSt[st] += def;
+    }
+    const L = { heat: clamp01(P.heatBeta * (sw ? hs / sw : 0)), water: clamp01(P.ky * (1 - out.summary.ETcAdjOverETc)), frost: clamp01(lf) };
+    const keep = (1 - L.heat) * (1 - L.water) * (1 - L.frost), total = 1 - keep, lg = x => -Math.log(1 - Math.min(x, 0.999999));
+    const sum = lg(L.heat) + lg(L.water) + lg(L.frost);
+    const attrib = sum > 0 ? { heat: total * lg(L.heat) / sum, water: total * lg(L.water) / sum, frost: total * lg(L.frost) / sum } : { heat: 0, water: 0, frost: 0 };
+    const share = a => { const t = a.reduce((x, y) => x + y, 0); return t > 0 ? a.map(x => x / t) : [0, 0, 0, 0]; };
+    return { ok: true, sowing: w[0].date, end: sd.length ? sd[sd.length - 1].Date : last.Date, len: sd.length, ETc: out.summary.ETc, ETcAdj: out.summary.ETcAdj, P: out.summary.P, Igross: out.summary.Igross,
+      L, total, attrib, stages: { heat: share(hSt), water: share(wSt), frost: share(fSt) } };
+  }
+
+  function aggregate(seasons) {
+    if (!seasons.length) return null;
+    const m = f => mean(seasons.map(f)), shares = k => [0, 1, 2, 3].map(i => mean(seasons.filter(s => s.attrib[k] > 0).map(s => s.stages[k][i])));
+    const totals = seasons.map(s => s.total);
+    return { n: seasons.length, total: m(s => s.total), min: Math.min(...totals), max: Math.max(...totals), L: { heat: m(s => s.L.heat), water: m(s => s.L.water), frost: m(s => s.L.frost) },
+      attrib: { heat: m(s => s.attrib.heat), water: m(s => s.attrib.water), frost: m(s => s.attrib.frost) },
+      stages: { heat: shares('heat'), water: shares('water'), frost: shares('frost') }, len: m(s => s.len), ETc: m(s => s.ETc), ETcAdj: m(s => s.ETcAdj), P: m(s => s.P), Igross: m(s => s.Igross) };
+  }
+
+  /** scenarios[0] هو الأساس (0,0). المواسم الصالحة تُحدَّد على الأساس وتُستخدم لكل السيناريوهات. */
+  function evaluate(days, scenarios, sowings, ctx, maxSeasons = 10) {
+    const valid = [], skipped = [];
+    for (const s of sowings) { const r = runSeason(days, s, ctx); if (r.ok) valid.push(s); else skipped.push({ sowing: s, reason: r.skip }); }
+    const use = valid.slice(-maxSeasons);
+    const results = scenarios.map(sc => {
+      const { days: sd, approx } = scenarioDays(days, sc, ctx.site);
+      const seasons = use.map(s => runSeason(sd, s, ctx)).filter(r => r.ok);
+      return { scenario: sc, approx, seasons, agg: aggregate(seasons) };
+    });
+    return { results, skipped, seasons: use };
+  }
+
+  G.Climate = { DEFAULTS, hotStress, pmEt0, scenarioDays, runSeason, aggregate, evaluate };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 /* مصادر البيانات: أرشيف NASA POWER في منصة الري (مصحَّحاً)، وتوقعات Open-Meteo. */
 (function () {
   'use strict';
@@ -1197,7 +1344,7 @@ const GCSAR_CORRECTION_VALIDATION={"source":"nashabiyah-nasa-power/results","met
         if (Object.values(x).some(n => n === null || n === undefined) || rain.mm === null || rain.mm === undefined) { skipped++; return; }
         const date = `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`, c = engine.correct(site, { date, ...x }, res);
         if (rain.src === 'provisional') provisional++;
-        days.push({ date, tmin: c.tmin, tmax: c.tmax, rs: c.rs, rain: rain.mm, rainSrc: rain.src, et0: c.et0, et0Unc: c.unc, u2: c.u2,
+        days.push({ date, tmin: c.tmin, tmax: c.tmax, rs: c.rs, rain: rain.mm, rainSrc: rain.src, et0: c.et0, et0Unc: c.unc, u2: c.u2, tdew: c.tdew,
           rhmin: G.Fao56.rhMin({ DewPoint_C: c.tdew, Tmax_C: c.tmax }), kind: 'obs' });
       });
     }
@@ -1299,7 +1446,7 @@ const GCSAR_CORRECTION_VALIDATION={"source":"nashabiyah-nasa-power/results","met
   }
   function onWater() { $('sowing').value = C.lastSowing(G.Crops.CROPS[$('waterKey').value].sowMonthDay, today()); }
   function clearResults() { runId++; exported = null; $('results').innerHTML = ''; $('status').innerHTML = ''; busy(false); }
-  const busy = on => { $('runForecast').disabled = $('runAnalysis').disabled = on; };
+  const busy = on => { $('runForecast').disabled = $('runAnalysis').disabled = $('runClimate').disabled = on; };
   const note = (kind, html) => `<div class="note ${kind}">${html}</div>`;
 
   function numberOrNull(id) { const v = $(id).value.trim(); return v === '' ? null : Number(v); }
@@ -1385,7 +1532,7 @@ const GCSAR_CORRECTION_VALIDATION={"source":"nashabiyah-nasa-power/results","met
     clearResults(); const id = runId; busy(true);
     $('status').innerHTML = note('', '<span class="spin"></span> جاري الحساب... (أول مرة قد تستغرق دقيقة لتنزيل الأرشيف)');
     try {
-      const html = kind === 'forecast' ? await runForecast() : await runAnalysis();
+      const html = kind === 'forecast' ? await runForecast() : kind === 'climate' ? await runClimate() : await runAnalysis();
       if (id !== runId) return;
       $('status').innerHTML = ''; exported = html.exported; $('results').innerHTML = html.html;
       const b = $('export'); if (b) b.onclick = doExport; wireCharts();
@@ -1480,6 +1627,71 @@ const GCSAR_CORRECTION_VALIDATION={"source":"nashabiyah-nasa-power/results","met
     html += '</div>' + stressChart(rows) + (rows.some(r => Number.isFinite(r.et0)) ? waterChart(rows) : '') + table(head, rows.map(r => ({ cells: cells(r), cls: r.total > 0.6 ? 'sev2' : r.total > 0.4 ? 'sev1' : '' }))) +
       '<button class="primary" id="export">💾 تصدير النتائج</button>';
     return { html, exported: { name: 'analysis', head, rows: rows.map(cells), info: [...data.info, ...fieldInfo(fld), ...notes.map(n => ['تنبيه', n])] } };
+  }
+
+  // ---------- التغير المناخي وسيناريوهات متعددة
+  const STAGES = ['طور البداية', 'طور التطور', 'منتصف الموسم', 'نهاية الموسم'];
+  const pp = v => (v * 100).toFixed(1) + '%';
+  function dominantStage(shares) { let k = 0; shares.forEach((x, i) => { if (x > shares[k]) k = i; }); return shares[k] > 0 ? STAGES[k] : ''; }
+
+  /** جملة النتيجة لسيناريو: نسبة الانخفاض المحتمل عن الغلة المحتملة وتوزيعها على العوامل */
+  function scenarioSentence(r) {
+    const a = r.agg; if (!a) return 'لا مواسم صالحة للحساب.';
+    const parts = [];
+    const add = (k, name, extra) => { if (a.attrib[k] >= 0.0005) parts.push(`<b>${pp(a.attrib[k])}</b> بسبب ${name}${dominantStage(a.stages[k]) ? ` (أشدها في ${dominantStage(a.stages[k])})` : ''}${extra || ''}`); };
+    add('heat', 'الحرارة العالية خلال فترة النمو'); add('water', 'الإجهاد المائي خلال فترة النمو'); add('frost', 'الصقيع');
+    return `قد تنخفض الإنتاجية بنحو <b>${pp(a.total)}</b> عن الغلة المحتملة (بين ${pp(a.min)} و${pp(a.max)} حسب الموسم)` +
+      (parts.length ? ': ' + parts.join('، ') + '.' : '، ولا يظهر إجهاد يُذكر.');
+  }
+
+  function climateBars(results) {
+    const top = Math.max(0.1, ...results.map(r => r.agg ? r.agg.total : 0)) * 1.08;
+    const row = r => { const a = r.agg, w = k => a ? (a.attrib[k] / top * 100).toFixed(2) : 0;
+      return `<div class="srow"><b>${esc(r.scenario.name)} <small>(ΔT ${r.scenario.dT > 0 ? '+' : ''}${r.scenario.dT}°م، ΔP ${r.scenario.dRain > 0 ? '+' : ''}${r.scenario.dRain}%)</small> — ${a ? pp(a.total) : '—'}</b>` +
+        `<div class="sbar" title="الانخفاض عن الغلة المحتملة">${['heat', 'water', 'frost'].map(k => `<i class="seg-${k}" style="width:${w(k)}%" title="${k === 'heat' ? 'حرارة' : k === 'water' ? 'ماء' : 'صقيع'}: ${a ? pp(a.attrib[k]) : ''}"></i>`).join('')}</div></div>`; };
+    return `<figure class="chart"><figcaption>الانخفاض المحتمل عن الغلة المحتملة وأسبابه</figcaption>` + results.map(row).join('') +
+      `<div class="legend"><span><span class="sw seg-heat"></span> حرارة عالية</span> <span><span class="sw seg-water"></span> إجهاد مائي</span> <span><span class="sw seg-frost"></span> صقيع</span></div></figure>`;
+  }
+
+  async function runClimate() {
+    const fld = field(), cr = crop(), notes = [], now = today();
+    const years = Math.round(numberOrNull('cYears') ?? 5); if (!(years >= 1 && years <= 10)) throw new Error('عدد المواسم بين 1 و10');
+    const mmdd = G.Crops.CROPS[$('waterKey').value].sowMonthDay;
+    const params = { ky: numberOrNull('cKy') ?? 1, heatBeta: numberOrNull('cBeta') ?? 1, frostDanger: numberOrNull('cDanger') ?? -2 };
+    const fl = numberOrNull('cFrost'); if (fl !== null && fl >= 0) params.frostLoss = [0, 0.1 * fl, fl, 0.4 * fl];
+    const scenarios = [{ name: 'الأساس (المرصود)', dT: 0, dRain: 0 }];
+    document.querySelectorAll('#scTable tbody tr').forEach((tr, i) => { if (!i) return; const n = tr.querySelector('.scName').value.trim() || `سيناريو ${i}`;
+      const dT = Number(tr.querySelector('.scT').value), dRain = Number(tr.querySelector('.scP').value);
+      if (!Number.isFinite(dT) || !Number.isFinite(dRain) || dRain <= -100) throw new Error(`قيم السيناريو «${n}» غير صالحة`);
+      scenarios.push({ name: n, dT, dRain }); });
+    let data;
+    if (source() === 'nasa') {
+      const lastS = C.lastSowing(mmdd, C.addDays(now, -7)), y0 = +lastS.slice(0, 4) - years;
+      data = await nasaQuery(fld, `${y0}-${mmdd}`, C.addDays(now, -7));
+    } else { refreshStation(); data = stationData(); }
+    notes.push(...data.notes);
+    const ds = data.days; if (ds.length < 200) throw new Error('البيانات أقصر من موسم كامل');
+    const y1 = +ds[0].date.slice(0, 4), y2 = +ds[ds.length - 1].date.slice(0, 4), sowings = [];
+    for (let y = y1; y <= y2; y++) { const d = `${y}-${mmdd}`; if (d >= ds[0].date) sowings.push(d); }
+    const site = { lat: fld.lat, lon: fld.lon, elevationM: fld.elevationM ?? data.elevationM ?? 0 };
+    const ev = G.Climate.evaluate(ds, scenarios, sowings, { waterCrop: G.Crops.get($('waterKey').value), soil: fld.soil, irrigation: fld.irrigation, cropC: cr, params, site }, years);
+    if (!ev.seasons.length) throw new Error('لا يوجد موسم كامل صالح في البيانات: ' + ev.skipped.map(x => `${x.sowing}: ${x.reason}`).join('، '));
+    if (ev.skipped.length) notes.push('مواسم مستبعدة: ' + ev.skipped.map(x => `${x.sowing} (${x.reason})`).join('، '));
+    if (ev.results.some(r => r.approx)) notes.push('بعض الأيام تفتقد مركّبات نمان–مونتيث (نقطة الندى أو الإشعاع أو الرياح): عُدّل ET₀ بنسبة تقريبية مع الحرارة.');
+    notes.push('الغلة المحتملة = غلة موسم بلا إجهاد؛ النسب أدناه انخفاض عنها لا غلة مطلقة. معاملات الحساسية قيم أولية غير معايَرة حقلياً.');
+    const base = ev.results[0].agg;
+    let html = infoBlock([...data.info, ['المواسم', ev.seasons.join('، ')], ['نمط الري', $('mode').selectedOptions[0].text]], notes);
+    html += `<div class="kpis">${kpi(pp(base.total), 'انخفاض الأساس عن المحتملة')}${kpi(pp(base.attrib.heat), 'حرارة')}${kpi(pp(base.attrib.water), 'ماء')}${kpi(pp(base.attrib.frost), 'صقيع')}${kpi(String(base.n), 'مواسم')}</div>`;
+    html += climateBars(ev.results);
+    html += ev.results.map((r, i) => `<div class="note ${i ? '' : 'ok'}"><b>${esc(r.scenario.name)}:</b> ${scenarioSentence(r)}${i && r.agg ? ` الفرق عن الأساس: <b>${r.agg.total - base.total >= 0 ? '+' : ''}${((r.agg.total - base.total) * 100).toFixed(1)}</b> نقطة مئوية.` : ''}</div>`).join('');
+    const head = ['السيناريو', 'ΔT', 'ΔP%', 'الانخفاض الكلي %', 'حرارة %', 'ماء %', 'صقيع %', 'أدنى %', 'أعلى %', 'ETc مم', 'ETc المعدّل مم', 'مطر مم', 'ري إجمالي مم'];
+    const fx = v => (v * 100).toFixed(1);
+    const rows = ev.results.map(r => { const a = r.agg; return [r.scenario.name, r.scenario.dT, r.scenario.dRain, ...(a ? [fx(a.total), fx(a.attrib.heat), fx(a.attrib.water), fx(a.attrib.frost), fx(a.min), fx(a.max), f(a.ETc, 0), f(a.ETcAdj, 0), f(a.P, 0), f(a.Igross, 0)] : Array(10).fill('—'))].map(String); });
+    html += table(head, rows.map(c => ({ cells: c })));
+    const dh = ['الموسم', 'الأساس %', ...scenarios.slice(1).map(x => x.name + ' %')];
+    const drows = ev.seasons.map((sw, i) => [sw, ...ev.results.map(r => r.seasons[i] ? fx(r.seasons[i].total) : '—')]);
+    html += `<details><summary>تفصيل المواسم</summary>${table(dh, drows.map(c => ({ cells: c })))}</details><button class="primary" id="export">💾 تصدير النتائج</button>`;
+    return { html, exported: { name: 'climate', head, rows, info: [...data.info, ...fieldInfo(fld), ...notes.map(n => ['تنبيه', n])] } };
   }
 
   const fieldInfo = fld => [['المحصول', crop().name], ['معاملات الماء', G.Crops.CROPS[$('waterKey').value].name], ['تاريخ الزراعة', fld.sowing],
@@ -1597,7 +1809,7 @@ const GCSAR_CORRECTION_VALIDATION={"source":"nashabiyah-nasa-power/results","met
   document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
     document.querySelectorAll('nav button').forEach(x => { x.classList.toggle('active', x === b); x.setAttribute('aria-selected', x === b); });
     document.querySelectorAll('.tab').forEach(s => { s.hidden = s.id !== b.dataset.tab; });
-    if (!modeChosen) $('mode').value = b.dataset.tab === 'analyzer' ? 'scheduled' : 'actual';
+    if (!modeChosen) $('mode').value = b.dataset.tab === 'analyzer' || b.dataset.tab === 'climate' ? 'scheduled' : 'actual';
     $('eventsBox').hidden = $('mode').value === 'rainfed';
     $('setup').hidden = b.dataset.tab === 'about'; clearResults();
   });
@@ -1622,6 +1834,7 @@ const GCSAR_CORRECTION_VALIDATION={"source":"nashabiyah-nasa-power/results","met
   document.addEventListener('change', () => { try { localStorage.setItem('gcsar.form.v1', JSON.stringify(Object.fromEntries(KEEP.map(k => [k, $(k).value])))); } catch (e) { } });
   $('runForecast').onclick = () => run('forecast');
   $('runAnalysis').onclick = () => run('analysis');
+  $('runClimate').onclick = () => run('climate');
 })();
 
 </script>
