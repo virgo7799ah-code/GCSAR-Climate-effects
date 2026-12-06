@@ -70,3 +70,14 @@ pre.eq { direction:ltr; text-align:left; margin:10px 14px; padding:12px 14px; ba
 footer { text-align:center; color:var(--muted); font-size:.75rem; padding:20px; }
 @media print { header, nav, #setup, .tab, #check, #checkResult, button, .legend, footer { display:none !important; } body { background:#fff; } .card, figure.chart { box-shadow:none; break-inside:avoid; } }
 @media (max-width:600px) { main { padding:10px; } .card { padding:12px; } }
+
+/* سيناريوهات المناخ */
+:root { --c-frost:#6a8caf; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --c-frost:#9bbbe0; } }
+:root[data-theme="dark"] { --c-frost:#9bbbe0; }
+.sbar { display:flex; height:26px; background:var(--bg-soft, rgba(128,128,128,.12)); border-radius:6px; overflow:hidden; direction:ltr; }
+.sbar i { display:block; height:100%; }
+.sbar .seg-heat { background:var(--c-heat); } .sbar .seg-water { background:var(--c-water); } .sbar .seg-frost { background:var(--c-frost); }
+.srow { margin:10px 0; } .srow b { display:block; margin-bottom:4px; }
+span.sw.seg-heat { background:var(--c-heat); } span.sw.seg-water { background:var(--c-water); } span.sw.seg-frost { background:var(--c-frost); }
+#scTable input { width:100%; min-width:70px; }

@@ -1,9 +1,9 @@
 /* node tests/run.js */
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const root = path.join(__dirname, '..');
-for (const f of ['engine/fao56', 'engine/crops', 'engine/soils', 'engine/waterbalance', 'engine/correction', 'core'])
+for (const f of ['engine/fao56', 'engine/crops', 'engine/soils', 'engine/waterbalance', 'engine/correction', 'core', 'climate'])
   vm.runInThisContext(fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8'), { filename: f });
-const { Core: C, Crops, Soils, WaterBalance, Correction } = globalThis.GCSAR;
+const G = globalThis.GCSAR, { Core: C, Crops, Soils, WaterBalance, Correction } = G;
 let n = 0; const test = (name, fn) => { fn(); n++; console.log('PASS ', name); };
 
 test('تصحيح ناسا: 50 حالة مرجعية', () => {
@@ -44,11 +44,30 @@ test('التحليل: البعلي الجاف يُجهد، والمجدول أق
   const dry = go('rainfed'), wet = go('scheduled');
   assert(dry.summary.water > 0.2); assert(wet.summary.water < 0.02); assert.strictEqual(wet.rows[0].water, 0);
 });
+test('المناخ: السيناريو الصفري هوية، والحصص تجمع الفقد الكلي', () => {
+  const Cl = G.Climate, mk = (y, m) => Array.from({ length: 220 }, (_, i) => ({ date: C.addDays(`${y}-${m}`, i), tmin: 12, tmax: 26, rs: 20, rain: i % 9 === 0 ? 8 : 0, et0: 4, u2: 2, tdew: 8 }));
+  const days = mk(2023, '11-20'), site = { lat: 35, lon: 38, elevationM: 300 };
+  assert.strictEqual(Cl.scenarioDays(days, { dT: 0, dRain: 0 }, site).days, days);
+  const ctx = { waterCrop: Crops.get('wheat'), soil: { ...Soils.SOILS.loam, initialDepletionFrac: 0.3, subsoilDepletionFrac: 0.3 }, irrigation: { mode: 'rainfed', efficiency: 0.9, maxNetMm: 20 },
+    cropC: C.CROPS[0], params: {}, site };
+  const r = Cl.runSeason(days, '2023-11-20', ctx); assert(r.ok, r.skip);
+  assert(Math.abs(r.attrib.heat + r.attrib.water + r.attrib.frost - r.total) < 1e-9);
+  assert(r.total >= 0 && r.total <= 1);
+});
+test('المناخ: الاحترار يرفع فقد الحرارة وجفاف المطر يرفع فقد الماء، والري المجدول بلا فقد مائي', () => {
+  const Cl = G.Climate, days = Array.from({ length: 220 }, (_, i) => ({ date: C.addDays('2023-11-20', i), tmin: 12, tmax: 26, rs: 20, rain: i % 9 === 0 ? 8 : 0, et0: 4, u2: 2, tdew: 8 }));
+  const site = { lat: 35, lon: 38, elevationM: 300 }, soil = { ...Soils.SOILS.loam, initialDepletionFrac: 0.3, subsoilDepletionFrac: 0.3 };
+  const ctx = mode => ({ waterCrop: Crops.get('wheat'), soil, irrigation: { mode, efficiency: 0.9, maxNetMm: 20 }, cropC: C.CROPS[0], params: {}, site });
+  const ev = Cl.evaluate(days, [{ dT: 0, dRain: 0 }, { dT: 4, dRain: 0 }, { dT: 0, dRain: -50 }], ['2023-11-20'], ctx('rainfed'));
+  const [b, w, d] = ev.results.map(x => x.agg); assert(b && w && d);
+  assert(w.L.heat > b.L.heat); assert(d.L.water >= b.L.water); assert(w.total >= b.total && d.total >= b.total);
+  const sch = Cl.evaluate(days, [{ dT: 0, dRain: 0 }], ['2023-11-20'], ctx('scheduled')).results[0].agg; assert(sch.L.water < 0.02);
+});
 test('الواجهة: كل مواقع القائمة داخل سورية وكل معادلة مذكورة موجودة', () => {
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8'), html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const pts = [...ui.matchAll(/\["[\w-]+",\s*"[^"]+",\s*([\d.]+),\s*([\d.]+)\]/g)].map(m => [+m[1], +m[2]]);
   assert.strictEqual(pts.length, 20);
   pts.forEach(([la, lo]) => assert(la >= 32 && la <= 37.5 && lo >= 35.5 && lo <= 42.5));
-  assert.strictEqual((html.match(/<summary>/g) || []).length, 11);
+  assert.strictEqual((html.match(/<summary>/g) || []).length, 13);
 });
 console.log(`${n} tests passed`);

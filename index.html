@@ -16,6 +16,7 @@
   <nav role="tablist">
     <button role="tab" aria-selected="true" data-tab="forecaster" class="active">🌾 المتنبئ الزراعي</button>
     <button role="tab" aria-selected="false" data-tab="analyzer">🔬 المحلل البحثي</button>
+    <button role="tab" aria-selected="false" data-tab="climate">🌡️ التغير المناخي وسيناريوهات متعددة</button>
     <button role="tab" aria-selected="false" data-tab="about">📘 المنهجية والحدود</button>
   </nav>
 </header>
@@ -77,6 +78,30 @@
     </div>
     <p class="hint">في بيانات المحطة تُستخدم فترة الملف كلها.</p>
     <button class="primary" id="runAnalysis">تحليل</button>
+  </section>
+
+  <section class="card tab" id="climate" hidden>
+    <h2>التغير المناخي وسيناريوهات متعددة</h2>
+    <p class="hint">تُعاد حسابات مواسم سابقة مرصودة بعد تعديل الحرارة والمطر، والناتج <b>نسبة الانخفاض المحتمل في الإنتاجية عن الغلة المحتملة</b> (غلة موسم بلا إجهاد) موزعةً على الحرارة العالية والإجهاد المائي والصقيع، وليس رقم غلة. تاريخ الزراعة هنا هو الموعد السنوي لمحصول المعاملات المائية المختار.</p>
+    <div class="grid">
+      <label>عدد المواسم السابقة<input type="number" id="cYears" value="5" min="1" max="10"></label>
+    </div>
+    <div class="table"><table id="scTable"><thead><tr><th>السيناريو</th><th>ΔT °م (إضافة للحرارة)</th><th>ΔP % (تغير المطر)</th></tr></thead><tbody>
+      <tr><td>الأساس (المرصود)</td><td>0</td><td>0</td></tr>
+      <tr><td><input class="scName" value="احترار معتدل"></td><td><input type="number" class="scT" value="1" step="0.5"></td><td><input type="number" class="scP" value="-5" step="5"></td></tr>
+      <tr><td><input class="scName" value="احترار وجفاف"></td><td><input type="number" class="scT" value="2" step="0.5"></td><td><input type="number" class="scP" value="-15" step="5"></td></tr>
+      <tr><td><input class="scName" value="احترار شديد"></td><td><input type="number" class="scT" value="3" step="0.5"></td><td><input type="number" class="scP" value="-25" step="5"></td></tr>
+      <tr><td><input class="scName" value="سيناريو مخصص"></td><td><input type="number" class="scT" value="0" step="0.5"></td><td><input type="number" class="scP" value="-30" step="5"></td></tr>
+    </tbody></table></div>
+    <details><summary>معاملات الحساسية (قيم أولية تحتاج معايرة)</summary>
+      <div class="grid">
+        <label>Ky حساسية الغلة للماء<input type="number" id="cKy" value="1" step="0.1" min="0"></label>
+        <label>β حساسية الحرارة<input type="number" id="cBeta" value="1" step="0.1" min="0"></label>
+        <label>حد الصقيع المسبب للضرر °م<input type="number" id="cDanger" value="-2" step="0.5"></label>
+        <label>خسارة يوم صقيع خطر في منتصف الموسم (كسر)<input type="number" id="cFrost" value="0.05" step="0.01" min="0"></label>
+      </div>
+    </details>
+    <button class="primary" id="runClimate">حساب السيناريوهات</button>
   </section>
 
   <section class="card tab" id="about" hidden>
@@ -175,6 +200,20 @@ heat wave:      ≥ 3 consecutive days with Tmax > Topt,high</pre>
         <li>التوقعات بعد اليوم الخامس ضعيفة الدقة. مواقع المحافظات والمناطق نقاط تمثيلية، فاستخدم إحداثيات حقلك وارتفاعه للدقة.</li>
         <li>أداة دعم قرار بحثية: عاير حدود المحاصيل والأوزان حقلياً قبل الاعتماد التشغيلي.</li>
       </ul></details>
+
+    <details><summary>12) التغير المناخي والسيناريوهات: الانخفاض عن الغلة المحتملة</summary>
+<pre class="eq" dir="ltr">Tmin' = Tmin + ΔT      Tmax' = Tmax + ΔT      P' = P · (1 + ΔP/100)
+ET0' = Penman-Monteith(Tmin', Tmax', ea = e°(Tdew), Rs, u2)      (ea fixed)
+
+L_heat  = clamp01( β · Σ w_s · S_hot / Σ w_s )
+S_hot   = clamp01( (T̄ − Topt,high) / (Tmax − Topt,high) )
+L_water = clamp01( Ky · (1 − ETc,adj / ETc) )                    (FAO-33)
+L_frost = clamp01( Σ_days sev · γ_stage )     sev = 1 if Tmin ≤ −2 °C by default (adjustable)
+
+Loss    = 1 − (1 − L_heat)(1 − L_water)(1 − L_frost)
+share_i = Loss · ln(1 − L_i) / Σ_j ln(1 − L_j)       (Σ share_i = Loss)</pre>
+      <p>الغلة المحتملة هي غلة موسم بلا إجهاد، والناتج نسبة انخفاض عنها لا غلة مطلقة. تُعاد حسابات مواسم سابقة مرصودة بطريقة الفروق (Delta): نضيف ΔT إلى الحرارة الصغرى والعظمى ونضرب المطر بـ(1+ΔP)، مع إبقاء ضغط البخار الفعلي ثابتاً. تُجمع العوامل بالضرب لأن الفقد بعامل يقلل ما يتبقى للآخر، ثم يُوزَّع الفقد الكلي على العوامل بحصص لوغاريتمية مجموعها الفقد الكلي تماماً. ويُذكر الطور الأشد تأثراً لكل عامل. الإشعاع الشمسي لا يدخل في هذا الحساب.</p>
+      <p><b>الحدود:</b> معاملات الحساسية (β وأوزان الأطوار وخسائر الصقيع وKy) قيم أولية غير معايَرة بملاحظات حقلية؛ السيناريو لا يغيّر تباين الطقس ولا يشمل تأثير CO₂ ولا تغير مواعيد الزراعة؛ ولا يشمل الآفات والأمراض. النتائج للمقارنة بين السيناريوهات لا للتنبؤ بغلة حقل بعينه.</p></details>
   </section>
 
   <p><button type="button" class="link" id="check">🔌 فحص الاتصال</button></p>
@@ -192,6 +231,7 @@ heat wave:      ≥ 3 consecutive days with Tmax > Topt,high</pre>
 <script src="js/engine/correction.js"></script>
 <script src="js/engine/rain.js"></script>
 <script src="js/core.js"></script>
+<script src="js/climate.js"></script>
 <script src="js/sources.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="js/ui.js"></script>
