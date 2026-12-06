@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GCSAR — الإنذار المبكر والإجهاد المناخي</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%8C%BE%3C/text%3E%3C/svg%3E">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="logo" aria-hidden="true">🌾</div>
+  <h1>الهيئة العامة للبحوث العلمية الزراعية</h1>
+  <p>منظومة الإنذار المبكر والإجهاد المناخي — GCSAR</p>
+  <nav role="tablist">
+    <button role="tab" aria-selected="true" data-tab="forecaster" class="active">🌾 المتنبئ الزراعي</button>
+    <button role="tab" aria-selected="false" data-tab="analyzer">🔬 المحلل البحثي</button>
+    <button role="tab" aria-selected="false" data-tab="about">📘 المنهجية والحدود</button>
+  </nav>
+</header>
+<main>
+  <section class="card" id="setup">
+    <h2>الحقل والمحصول</h2>
+    <div class="grid">
+      <label>المحصول<select id="crop"></select></label>
+      <label>معاملات الماء<select id="waterKey"></select></label>
+      <label>تاريخ الزراعة / بدء النمو<input type="date" id="sowing"></label>
+      <label>الموقع<select id="location"></select></label>
+      <label>خط العرض<input type="number" id="lat" step="0.0001" min="32" max="37.5"></label>
+      <label>خط الطول<input type="number" id="lon" step="0.0001" min="35.5" max="42.5"></label>
+      <label>الارتفاع م (فارغ = خلية ناسا)<input type="number" id="elev" min="0" max="3000"></label>
+      <label>التربة<select id="soil"></select></label>
+      <label>نقص رطوبة التربة عند الزراعة (% من الماء المتاح)<input type="number" id="depletion" min="0" max="100" value="50"></label>
+      <label>نمط الري<select id="mode">
+        <option value="actual">ريّاتي المسجلة</option>
+        <option value="scheduled">جدولة تلقائية (يُفترض تنفيذها)</option>
+        <option value="rainfed">بعلي</option>
+      </select></label>
+      <label>نظام الري<select id="system"></select></label>
+      <label class="wide" id="eventsBox">الريّات المنفذة (سطر لكل رية: التاريخ ثم الكمية الإجمالية مم)
+        <textarea id="events" rows="3" dir="ltr" placeholder="2026-11-20, 40"></textarea></label>
+    </div>
+
+    <h2>مصدر البيانات المناخية</h2>
+    <div class="choice">
+      <label><input type="radio" name="source" value="nasa" checked> 🛰️ بيانات ناسا الاستشعارية (مصححة)</label>
+      <label><input type="radio" name="source" value="station"> 🌡️ بيانات محطة حقيقية (ملف)</label>
+    </div>
+    <div class="grid" id="nasaBox">
+      <label>نوع الموقع<select id="siteType"><option value="protected">محمي</option><option value="ordinary" selected>عادي</option><option value="exposed">مكشوف</option></select></label>
+      <label>معامل رياح مقاس (اختياري)<input type="number" id="windFactor" step="0.01" min="0.1" max="3"></label>
+      <label>المطر<select id="rain"><option value="hybrid">هجين ناسا + CHIRPS (موصى به)</option><option value="nasa">ناسا الخام</option></select></label>
+    </div>
+    <div id="stationBox" hidden>
+      <input type="file" id="file" accept=".csv,.xlsx">
+      <button type="button" class="link" id="template">تنزيل قالب CSV</button>
+      <p class="hint">إلزامي: date, tmin, tmax. للإجهاد الضوئي: rs. للموازنة المائية: rain مع et0، أو rs وu2 (م/ث على ارتفاع 2 م) وrhmin وrhmax.</p>
+      <div id="fileStatus"></div>
+    </div>
+  </section>
+
+  <section class="card tab" id="forecaster">
+    <h2>التوقعات والإنذار المبكر — 10 أيام</h2>
+    <div class="grid">
+      <label>حد مراقبة الصقيع °م<input type="number" id="frostWatch" value="2" step="0.5"></label>
+      <label>حد خطر الصقيع °م<input type="number" id="frostDanger" value="0" step="0.5"></label>
+    </div>
+    <button class="primary" id="runForecast">جلب التوقعات</button>
+  </section>
+
+  <section class="card tab" id="analyzer" hidden>
+    <h2>تحليل فترة</h2>
+    <div class="grid">
+      <label>من<input type="date" id="start"></label>
+      <label>إلى<input type="date" id="end"></label>
+    </div>
+    <p class="hint">في بيانات المحطة تُستخدم فترة الملف كلها.</p>
+    <button class="primary" id="runAnalysis">تحليل</button>
+  </section>
+
+  <section class="card tab" id="about" hidden>
+    <h2>المنهجية والمعادلات المستخدمة</h2>
+    <p class="hint">كل المعادلات منفّذة في الشيفرة كما تُعرض هنا. الرموز: T درجة حرارة °م، Rs إشعاع شمسي MJ/م²/يوم، P مطر مم، z ارتفاع م.</p>
+
+    <details open><summary>1) الإجهاد الحراري</summary>
+<pre class="eq" dir="ltr">T̄ = (Tmin + Tmax) / 2
+
+S_h = 0                                      if  Topt,low ≤ T̄ ≤ Topt,high
+S_h = 1 − (T̄ − Tbase) / (Topt,low − Tbase)   if  Tbase < T̄ < Topt,low      (S_h = 1 when T̄ ≤ Tbase)
+S_h = (T̄ − Topt,high) / (Tmax − Topt,high)   if  Topt,high < T̄ < Tmax      (S_h = 1 when T̄ ≥ Tmax)</pre>
+      <p>حدود كل محصول (Tbase وTopt وTmax) من جدول محاصيل GCSAR. القيمة بين 0 (لا إجهاد) و1 (كامل).</p></details>
+
+    <details><summary>2) الإجهاد الضوئي</summary>
+<pre class="eq" dir="ltr">S_r = 1                            if  Rs ≤ 0.1
+S_r = (Low − Rs) / Low             if  Rs < Low
+S_r = min(1, (Rs − High) / High)   if  Rs > High
+S_r = 0                            otherwise</pre></details>
+
+    <details><summary>3) الإجهاد المائي (من الموازنة المائية)</summary>
+<pre class="eq" dir="ltr">S_w = 1 − Ks</pre>
+      <p>لا يُحسب من مطر اليوم الواحد: يأتي من رطوبة التربة في منطقة الجذور (القسم 9). يُهمل الماء من الإجهاد الكلي إذا تعذرت الموازنة، وتظهر رسالة بذلك.</p></details>
+
+    <details open><summary>4) الإجهاد الكلي والمستوى</summary>
+<pre class="eq" dir="ltr">S = 0.7 · max(S_h, S_r, S_w)  +  0.3 · (0.5·S_h + 0.3·S_r + 0.2·S_w)</pre><ul><li>المستوى: حتى 0.2 منخفض جداً، حتى 0.4 منخفض، حتى 0.6 متوسط، حتى 0.8 مرتفع، وفوقه شديد.</li><li>يوم الإجهاد: S أكبر من 0.4.</li><li>ملخص الفترة: يُحسب متوسط كل مكوّن ثم تُطبَّق المعادلة نفسها.</li></ul>
+      <p>العامل الأشد هو الحاكم (قانون الحد الأدنى لليبيغ) مع أثر خفيف للمتوسط المرجح. الأوزان قيم أولية تحتاج معايرة حقلية.</p></details>
+
+    <details><summary>5) التراكم الحراري GDD</summary>
+<pre class="eq" dir="ltr">T'min = max(Tmin, Tbase)      T'max = min(Tmax, Topt,high)
+GDD = max(0, (T'min + T'max)/2 − Tbase)          GDD التراكمي = مجموع GDD اليومي</pre>
+      <p>هذا المؤشر للعرض. أطوار النمو في الموازنة المائية تستخدم معاملات المحصول المحلية: أيام منذ الزراعة، أو GDD بحدّه الأعلى Tupper للقمح والشعير والذرة (FAO-56).</p></details>
+
+    <details open><summary>6) البخر-نتح المرجعي ET₀ (FAO-56 بنمان–مونتيث)</summary>
+<pre class="eq" dir="ltr">         0.408·Δ·(Rn − G) + γ · 900/(T+273) · u2 · (es − ea)
+ET₀ = ─────────────────────────────────────────────────────      G = 0
+                     Δ + γ·(1 + 0.34·u2)
+
+e°(T) = 0.6108 · exp(17.27·T / (T + 237.3))
+es = (e°(Tmax) + e°(Tmin)) / 2
+ea = e°(Tdew)                                   (NASA: dew point)
+ea = (e°(Tmin)·RHmax + e°(Tmax)·RHmin) / 200    (forecast / station: Eq. 17)
+Δ = 4098 · e°(T) / (T + 237.3)²           T = (Tmax + Tmin)/2
+γ = 0.000665 · P         P = 101.3 · ((293 − 0.0065·z) / 293)^5.26
+Rn = 0.77·Rs − Rnl
+Rnl = 4.903e-9 · (Tmax,K⁴ + Tmin,K⁴)/2 · (0.34 − 0.14·√ea) · (1.35·Rs/Rso − 0.35)
+Rso = (0.75 + 2e-5·z) · Ra          Ra: extraterrestrial radiation (Eq. 21)
+NASA-corrected data:  0.25 ≤ Rs/Rso ≤ 1.0</pre>
+      <p>اختُبرت المعادلة على المثال 18 من FAO-56 (أوكل، 6 تموز): 3.88 مم/يوم مقابل 3.9 المنشورة.</p></details>
+
+    <details open><summary>7) تصحيح بيانات ناسا (منهجية بحث النشابية)</summary>
+<pre class="eq" dir="ltr">c(d) = a0 + a1·cos(ω·d) + b1·sin(ω·d) + a2·cos(2ω·d) + b2·sin(2ω·d)        ω = 2π/365.25,  d = day of year
+
+additive  (Tmax, Tmin, Tdew):   x_corrected = x_NASA + c(d)          then  Tdew ≤ Tmin
+multiplicative (Rs, u2):        x_corrected = x_NASA × c(d)
+wind without a cell equation:   u2 = u2,NASA × f
+
+U = √( base² + wind² )
+  base = cell monthly ET₀ RMSE (level 3) | 0.5 regional (level 2) | 0.8 raw (level 1)     [mm/day]
+  wind = (default-factor uncertainty %) × aerodynamic term of ET₀</pre><ul><li>الرمز f: معامل الرياح حسب نوع الموقع (محمي أو عادي أو مكشوف) أو معامل مقاس.</li><li>الرمز U: هامش خطأ ET₀ اليومي المعروض في الجدول.</li></ul>
+      <p>الترتيب ثابت: تُصحَّح كل المدخلات ثم يُعاد حساب ET₀، ولا يُصحَّح ET₀ وحده. المستويات: 3 معادلة خلية فيها محطة مرجعية، 2 معادلة إقليمية، 1 ناسا خام مع معامل رياح.</p></details>
+
+    <details><summary>8) المطر الهجين (ناسا + CHIRPS)</summary>
+<pre class="eq" dir="ltr">P_day = P_NASA,day × CHIRPS_month(site) / NASA_month(cell)</pre><ul><li>إذا كان مجموع ناسا للشهر أقل من 1 مم يبقى خاماً.</li><li>إذا لم يصدر CHIRPS للشهر أو كان شهر ناسا ناقصاً: يبقى ناسا خاماً ويُعلَّم «مؤقت».</li></ul>
+      <p>تدفع المعادلة توقيت أيام المطر من ناسا ومجموعه الشهري من CHIRPS. في الشرق والبادية والمرتفعات فوق 900 م الدقة أقل، ويُفضَّل مطر مقاس.</p></details>
+
+    <details open><summary>9) الموازنة المائية في منطقة الجذور (FAO-56، الفصل 8)</summary>
+<pre class="eq" dir="ltr">TAW = 1000 · (θFC − θWP) · Zr
+p   = p_table + 0.04 · (5 − ETc)               clamped to [0.1, 0.8]
+RAW = p · TAW
+Ks  = 1                                        if  Dr ≤ RAW
+Ks  = (TAW − Dr) / ((1 − p) · TAW)             if  Dr > RAW
+ETc = Kc · ET₀            ETc,adj = Ks · ETc
+
+Dr,i = Dr,i−1 − (P − RO) − I + ETc,adj + DP        (Dr ≤ TAW)
+
+Runoff (SCS):  S = 25400/CN − 254,  Ia = 0.2·S
+               RO = (P − Ia)² / (P + 0.8·S)  if P > Ia,  else 0
+Root depth:    Zr = Zr,min + (Zr,max − Zr,min) · min(1, clock / devEnd)
+Kc climate adjustment (non-local crops):
+               Kc = Kc,table + (0.04·(u2 − 2) − 0.004·(RHmin − 45)) · (h/3)^0.3
+Scheduled irrigation:  when Dr ≥ p·TAW  →  next day  I_net = min(Dr, I_max),   I_gross = I_net / Ea</pre><ul><li>الرموز: Dr استنزاف منطقة الجذور، TAW الماء المتاح، RAW الماء السهل الاستخدام، Ks معامل الإجهاد، RO الجريان، DP الرشح العميق، Ea كفاءة الري، I_max أقصى عمق صافٍ للنظام.</li><li>منحنى Kc بأربعة أطوار: ثابت Kc,ini ثم خطي حتى Kc,mid ثم ثابت ثم خطي حتى Kc,end. الساعة (clock) أيام منذ الزراعة أو GDD حسب المحصول.</li></ul>
+      <p>مطر التوقع يدخل كاملاً إذا بلغ احتماله 60% وإلا يُهمل. نقص رطوبة التربة عند الزراعة يُدخله المستخدم. المحرك منقول من منصة الري ويُغلق ميزان الكتلة بخطأ صفري في اختباراتها.</p></details>
+
+    <details><summary>10) إنذارات الطقس</summary>
+<pre class="eq" dir="ltr">frost danger:   Tmin ≤ T_danger   (default 0 °C)
+frost watch:    Tmin ≤ T_watch    (default 2 °C)
+heat danger:    Tmax ≥ Tmax,crop
+heat warning:   Tmax > Topt,high
+heat wave:      ≥ 3 consecutive days with Tmax > Topt,high</pre>
+      <p>حدا الصقيع عامّان لا يراعيان طور المحصول (الأزهار أحسّ من الأوراق). عدّلهما حسب المحصول.</p></details>
+
+    <details><summary>11) المصادر وحدود الاستخدام</summary>
+      <ul>
+        <li>FAO Irrigation and Drainage Paper 56 (Allen وآخرون 1998)، وبيانات NASA POWER (مجتمع AG)، وCHIRPS v3، وتوقعات Open-Meteo.</li>
+        <li>التوقعات بعد اليوم الخامس ضعيفة الدقة. مواقع المحافظات والمناطق نقاط تمثيلية، فاستخدم إحداثيات حقلك وارتفاعه للدقة.</li>
+        <li>أداة دعم قرار بحثية: عاير حدود المحاصيل والأوزان حقلياً قبل الاعتماد التشغيلي.</li>
+      </ul></details>
+  </section>
+
+  <p><button type="button" class="link" id="check">🔌 فحص الاتصال</button></p>
+  <div id="checkResult"></div>
+  <div id="status" role="status"></div>
+  <div id="results"></div>
+</main>
+<footer>تطوير: د.م. أيمن حجازي — دائرة بحوث الموارد الطبيعية — GCSAR</footer>
+
+<script src="js/engine/fao56.js"></script>
+<script src="js/engine/crops.js"></script>
+<script src="js/engine/soils.js"></script>
+<script src="js/engine/waterbalance.js"></script>
+<script src="data/correction_data.js"></script>
+<script src="js/engine/correction.js"></script>
+<script src="js/engine/rain.js"></script>
+<script src="js/core.js"></script>
+<script src="js/sources.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
