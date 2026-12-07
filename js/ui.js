@@ -228,6 +228,7 @@
     return `قد تنخفض الإنتاجية بنحو <b>${pp(a.total)}</b> عن الغلة المحتملة (بين ${pp(a.min)} و${pp(a.max)} حسب الموسم)` +
       (parts.length ? ': ' + parts.join('، ') + '.' : '، ولا يظهر إجهاد يُذكر.');
   }
+  const shiftText = (r, base) => { if (!r.agg || r.agg === base) return ''; const d = base.len - r.agg.len; return Math.abs(d) < 0.5 ? ' طول الموسم لا يتغير.' : ` ${d > 0 ? 'يقصر' : 'يطول'} الموسم بنحو <b>${Math.abs(d).toFixed(0)}</b> يوماً (${d > 0 ? 'نضج أبكر' : 'نضج أبطأ'}).`; };
 
   function climateBars(results) {
     const top = Math.max(0.1, ...results.map(r => r.agg ? r.agg.total : 0)) * 1.08;
@@ -244,6 +245,9 @@
     const mmdd = G.Crops.CROPS[$('waterKey').value].sowMonthDay;
     const params = { ky: numberOrNull('cKy') ?? 1, heatBeta: numberOrNull('cBeta') ?? 1, frostDanger: numberOrNull('cDanger') ?? -2 };
     const fl = numberOrNull('cFrost'); if (fl !== null && fl >= 0) params.frostLoss = [0, 0.1 * fl, fl, 0.4 * fl];
+    const gl = [...document.querySelectorAll('.gddL')].map(e => e.value.trim()), filled = gl.filter(x => x !== '');
+    if (filled.length) { if (filled.length !== 4) throw new Error('أدخل حدود GDD الأربعة معاً أو اتركها كلها فارغة'); params.gddLimits = gl.map(Number);
+      if (!params.gddLimits.every((x, i) => x > 0 && (!i || x > params.gddLimits[i - 1]))) throw new Error('حدود GDD يجب أن تكون موجبة وتصاعدية'); }
     const scenarios = [{ name: 'الأساس (المرصود)', dT: 0, dRain: 0 }];
     document.querySelectorAll('#scTable tbody tr').forEach((tr, i) => { if (!i) return; const n = tr.querySelector('.scName').value.trim() || `سيناريو ${i}`;
       const dT = Number(tr.querySelector('.scT').value), dRain = Number(tr.querySelector('.scP').value);
@@ -259,19 +263,21 @@
     const y1 = +ds[0].date.slice(0, 4), y2 = +ds[ds.length - 1].date.slice(0, 4), sowings = [];
     for (let y = y1; y <= y2; y++) { const d = `${y}-${mmdd}`; if (d >= ds[0].date) sowings.push(d); }
     const site = { lat: fld.lat, lon: fld.lon, elevationM: fld.elevationM ?? data.elevationM ?? 0 };
-    const ev = G.Climate.evaluate(ds, scenarios, sowings, { waterCrop: G.Crops.get($('waterKey').value), soil: fld.soil, irrigation: fld.irrigation, cropC: cr, params, site }, years);
+    let ev; try { ev = G.Climate.evaluate(ds, scenarios, sowings, { waterCrop: G.Crops.get($('waterKey').value), soil: fld.soil, irrigation: fld.irrigation, cropC: cr, params, site }, years); } catch (e) { throw new Error(e.message); }
     if (!ev.seasons.length) throw new Error('لا يوجد موسم كامل صالح في البيانات: ' + ev.skipped.map(x => `${x.sowing}: ${x.reason}`).join('، '));
     if (ev.skipped.length) notes.push('مواسم مستبعدة: ' + ev.skipped.map(x => `${x.sowing} (${x.reason})`).join('، '));
     if (ev.results.some(r => r.approx)) notes.push('بعض الأيام تفتقد مركّبات نمان–مونتيث (نقطة الندى أو الإشعاع أو الرياح): عُدّل ET₀ بنسبة تقريبية مع الحرارة.');
     notes.push('الغلة المحتملة = غلة موسم بلا إجهاد؛ النسب أدناه انخفاض عنها لا غلة مطلقة. معاملات الحساسية قيم أولية غير معايَرة حقلياً.');
-    const base = ev.results[0].agg;
+    const ph = ev.phenology, base = ev.results[0].agg;
+    notes.push(ph.mode === 'user' ? 'الأطوار: حدود GDD أدخلها الباحث.' : ph.mode === 'crop' ? 'الأطوار: حدود GDD الحرارية للمحصول.' :
+      `الأطوار: محصول أطواره بالأيام؛ حُوّلت إلى حدود GDD من مناخ الأساس (متوسط ${ph.n} مواسم): ${['iniEnd', 'devEnd', 'midEnd', 'lateEnd'].map(k => Math.round(ph.limits[k])).join(' / ')}.`);
     let html = infoBlock([...data.info, ['المواسم', ev.seasons.join('، ')], ['نمط الري', $('mode').selectedOptions[0].text]], notes);
     html += `<div class="kpis">${kpi(pp(base.total), 'انخفاض الأساس عن المحتملة')}${kpi(pp(base.attrib.heat), 'حرارة')}${kpi(pp(base.attrib.water), 'ماء')}${kpi(pp(base.attrib.frost), 'صقيع')}${kpi(String(base.n), 'مواسم')}</div>`;
     html += climateBars(ev.results);
-    html += ev.results.map((r, i) => `<div class="note ${i ? '' : 'ok'}"><b>${esc(r.scenario.name)}:</b> ${scenarioSentence(r)}${i && r.agg ? ` الفرق عن الأساس: <b>${r.agg.total - base.total >= 0 ? '+' : ''}${((r.agg.total - base.total) * 100).toFixed(1)}</b> نقطة مئوية.` : ''}</div>`).join('');
-    const head = ['السيناريو', 'ΔT', 'ΔP%', 'الانخفاض الكلي %', 'حرارة %', 'ماء %', 'صقيع %', 'أدنى %', 'أعلى %', 'ETc مم', 'ETc المعدّل مم', 'مطر مم', 'ري إجمالي مم'];
+    html += ev.results.map((r, i) => `<div class="note ${i ? '' : 'ok'}"><b>${esc(r.scenario.name)}:</b> ${scenarioSentence(r)}${i && r.agg ? ` الفرق عن الأساس: <b>${r.agg.total - base.total >= 0 ? '+' : ''}${((r.agg.total - base.total) * 100).toFixed(1)}</b> نقطة مئوية.${shiftText(r, base)}` : ''}</div>`).join('');
+    const head = ['السيناريو', 'ΔT', 'ΔP%', 'الانخفاض الكلي %', 'حرارة %', 'ماء %', 'صقيع %', 'أدنى %', 'أعلى %', 'طول الموسم يوم', 'أيام الأطوار', 'ETc مم', 'ETc المعدّل مم', 'مطر مم', 'ري إجمالي مم'];
     const fx = v => (v * 100).toFixed(1);
-    const rows = ev.results.map(r => { const a = r.agg; return [r.scenario.name, r.scenario.dT, r.scenario.dRain, ...(a ? [fx(a.total), fx(a.attrib.heat), fx(a.attrib.water), fx(a.attrib.frost), fx(a.min), fx(a.max), f(a.ETc, 0), f(a.ETcAdj, 0), f(a.P, 0), f(a.Igross, 0)] : Array(10).fill('—'))].map(String); });
+    const rows = ev.results.map(r => { const a = r.agg; return [r.scenario.name, r.scenario.dT, r.scenario.dRain, ...(a ? [fx(a.total), fx(a.attrib.heat), fx(a.attrib.water), fx(a.attrib.frost), fx(a.min), fx(a.max), f(a.len, 0), a.stageLen.map(x => x.toFixed(0)).join('/'), f(a.ETc, 0), f(a.ETcAdj, 0), f(a.P, 0), f(a.Igross, 0)] : Array(12).fill('—'))].map(String); });
     html += table(head, rows.map(c => ({ cells: c })));
     const dh = ['الموسم', 'الأساس %', ...scenarios.slice(1).map(x => x.name + ' %')];
     const drows = ev.seasons.map((sw, i) => [sw, ...ev.results.map(r => r.seasons[i] ? fx(r.seasons[i].total) : '—')]);

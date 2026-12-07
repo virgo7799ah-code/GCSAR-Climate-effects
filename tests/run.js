@@ -63,6 +63,23 @@ test('المناخ: الاحترار يرفع فقد الحرارة وجفاف �
   assert(w.L.heat > b.L.heat); assert(d.L.water >= b.L.water); assert(w.total >= b.total && d.total >= b.total);
   const sch = Cl.evaluate(days, [{ dT: 0, dRain: 0 }], ['2023-11-20'], ctx('scheduled')).results[0].agg; assert(sch.L.water < 0.02);
 });
+test('المناخ: الأطوار حرارية — الاحترار يقصّر الموسم، والمحصول ذو الأطوار بالأيام يحافظ على طوله في الأساس', () => {
+  const Cl = G.Climate, site = { lat: 35, lon: 38, elevationM: 300 }, soil = { ...Soils.SOILS.loam, initialDepletionFrac: 0.3, subsoilDepletionFrac: 0.3 };
+  const days = Array.from({ length: 300 }, (_, i) => ({ date: C.addDays('2023-12-15', i), tmin: 8 + i / 20, tmax: 18 + i / 20, rs: 18, rain: i % 7 === 0 ? 6 : 0, et0: 3, u2: 2, tdew: 5 }));
+  const ctx = key => ({ waterCrop: Crops.get(key), soil, irrigation: { mode: 'scheduled', efficiency: 0.9, maxNetMm: 20 }, cropC: C.CROPS[0], params: {}, site });
+  const lens = key => Cl.evaluate(days, [{ dT: 0, dRain: 0 }, { dT: 3, dRain: 0 }], ['2023-12-15'], ctx(key)).results.map(r => r.agg.len);
+  const days0 = Crops.get('chickpea').stageDays.reduce((a, b) => a + b, 0);
+  const [b, w] = lens('chickpea'); assert(Math.abs(b - days0) <= 1, `${b} vs ${days0}`); assert(w < b);
+  const [b2, w2] = lens('wheat'); assert(w2 < b2);
+  const th = Cl.thermalLimits(Crops.get('chickpea'), days, ['2023-12-15']); assert.strictEqual(th.mode, 'baseline'); assert(th.limits.iniEnd < th.limits.devEnd && th.limits.midEnd < th.limits.lateEnd);
+  assert.strictEqual(Cl.thermalLimits(Crops.get('wheat'), days, []).mode, 'crop');
+  assert.strictEqual(Cl.thermalLimits(Crops.get('wheat'), days, [], [100, 200, 300, 400]).mode, 'user');
+});
+test('رقم الإصدار في الصفحة يطابق ملف VERSION وملف dist محدّث', () => {
+  const v = fs.readFileSync(path.join(root, 'VERSION'), 'utf8').trim(), h = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert(h.includes(`<span id="ver">الإصدار ${v}</span>`));
+  const d = path.join(root, 'dist/GCSAR.html'); if (fs.existsSync(d)) assert(fs.readFileSync(d, 'utf8').includes(`الإصدار ${v}</span>`));
+});
 test('الواجهة: كل مواقع القائمة داخل سورية وكل معادلة مذكورة موجودة', () => {
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8'), html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const pts = [...ui.matchAll(/\["[\w-]+",\s*"[^"]+",\s*([\d.]+),\s*([\d.]+)\]/g)].map(m => [+m[1], +m[2]]);
