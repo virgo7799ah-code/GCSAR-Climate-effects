@@ -56,7 +56,7 @@
     <div id="stationBox" hidden>
       <input type="file" id="file" accept=".csv,.xlsx">
       <button type="button" class="link" id="template">تنزيل قالب CSV</button>
-      <p class="hint">إلزامي: date, tmin, tmax. للإجهاد الضوئي: rs. للموازنة المائية: rain مع et0، أو rs وu2 (م/ث على ارتفاع 2 م) وrhmin وrhmax.</p>
+      <p class="hint">إلزامي: date, tmin, tmax. للإجهاد الإشعاعي: rs. للموازنة المائية: rain مع et0، أو rs وu2 (م/ث على ارتفاع 2 م) وrhmin وrhmax.</p>
       <div id="fileStatus"></div>
     </div>
   </section>
@@ -95,7 +95,8 @@
     </tbody></table></div>
     <details><summary>معاملات الحساسية (قيم أولية تحتاج معايرة)</summary>
       <div class="grid">
-        <label>Ky حساسية الغلة للماء<input type="number" id="cKy" value="1" step="0.1" min="0"></label>
+        <label>Ky حساسية الغلة للماء (فارغ = قيمة المحصول)<input type="number" id="cKy" placeholder="تلقائي" step="0.05" min="0"></label>
+        <label>افتراض الرطوبة تحت الاحترار<select id="cHum"><option value="rh">رطوبة نسبية ثابتة (ea تزداد مع الحرارة)</option><option value="tdew">نقطة ندى ثابتة (ea ثابت)</option></select></label>
         <label>β حساسية الحرارة<input type="number" id="cBeta" value="1" step="0.1" min="0"></label>
         <label>حد الصقيع المسبب للضرر °م<input type="number" id="cDanger" value="-2" step="0.5"></label>
         <label>خسارة يوم صقيع خطر في منتصف الموسم (كسر)<input type="number" id="cFrost" value="0.05" step="0.01" min="0"></label>
@@ -123,7 +124,7 @@ S_h = 1 − (T̄ − Tbase) / (Topt,low − Tbase)   if  Tbase < T̄ < Topt,low 
 S_h = (T̄ − Topt,high) / (Tmax − Topt,high)   if  Topt,high < T̄ < Tmax      (S_h = 1 when T̄ ≥ Tmax)</pre>
       <p>حدود كل محصول (Tbase وTopt وTmax) من جدول محاصيل GCSAR. القيمة بين 0 (لا إجهاد) و1 (كامل).</p></details>
 
-    <details><summary>2) الإجهاد الضوئي</summary>
+    <details><summary>2) الإجهاد الإشعاعي</summary>
 <pre class="eq" dir="ltr">S_r = 1                            if  Rs ≤ 0.1
 S_r = (Low − Rs) / Low             if  Rs < Low
 S_r = min(1, (Rs − High) / High)   if  Rs > High
@@ -140,7 +141,7 @@ S_r = 0                            otherwise</pre></details>
     <details><summary>5) التراكم الحراري GDD</summary>
 <pre class="eq" dir="ltr">T'min = max(Tmin, Tbase)      T'max = min(Tmax, Topt,high)
 GDD = max(0, (T'min + T'max)/2 − Tbase)          GDD التراكمي = مجموع GDD اليومي</pre>
-      <p>هذا المؤشر للعرض. أطوار النمو في الموازنة المائية تستخدم معاملات المحصول المحلية: أيام منذ الزراعة، أو GDD بحدّه الأعلى Tupper للقمح والشعير والذرة (FAO-56).</p></details>
+      <p>هذا المؤشر للعرض فقط. أما أطوار النمو (الموازنة المائية وتبويب المناخ) فتستخدم صيغة مختلفة قليلاً: يُحدّ كل من Tmin وTmax بـ Tupper دون رفع Tmin إلى Tbase (القسم 12)، أي أن GDD المعروض في الجداول قد يختلف عن GDD الذي يقود الأطوار. الأطوار تقاد بالأيام منذ الزراعة أو بـ GDD حسب معاملات المحصول (FAO-56).</p></details>
 
     <details open><summary>6) البخر-نتح المرجعي ET₀ (FAO-56 بنمان–مونتيث)</summary>
 <pre class="eq" dir="ltr">         0.408·Δ·(Rn − G) + γ · 900/(T+273) · u2 · (es − ea)
@@ -156,7 +157,7 @@ ea = (e°(Tmin)·RHmax + e°(Tmax)·RHmin) / 200    (forecast / station: Eq. 17)
 Rn = 0.77·Rs − Rnl
 Rnl = 4.903e-9 · (Tmax,K⁴ + Tmin,K⁴)/2 · (0.34 − 0.14·√ea) · (1.35·Rs/Rso − 0.35)
 Rso = (0.75 + 2e-5·z) · Ra          Ra: extraterrestrial radiation (Eq. 21)
-NASA-corrected data:  0.25 ≤ Rs/Rso ≤ 1.0</pre>
+NASA-corrected data:  0.25 ≤ Rs/Rso ≤ 1.0   (research variant; FAO-56 uses 0.3–1.0)</pre>
       <p>اختُبرت المعادلة على المثال 18 من FAO-56 (أوكل، 6 تموز): 3.88 مم/يوم مقابل 3.9 المنشورة.</p></details>
 
     <details open><summary>7) تصحيح بيانات ناسا (منهجية بحث النشابية)</summary>
@@ -188,7 +189,7 @@ Dr,i = Dr,i−1 − (P − RO) − I + ETc,adj + DP        (Dr ≤ TAW)
 Runoff (SCS):  S = 25400/CN − 254,  Ia = 0.2·S
                RO = (P − Ia)² / (P + 0.8·S)  if P > Ia,  else 0
 Root depth:    Zr = Zr,min + (Zr,max − Zr,min) · min(1, clock / devEnd)
-Kc climate adjustment (non-local crops):
+Kc climate adjustment (Eq. 62; Kc,mid and Kc,end only; non-local crops):
                Kc = Kc,table + (0.04·(u2 − 2) − 0.004·(RHmin − 45)) · (h/3)^0.3
 Scheduled irrigation:  when Dr ≥ p·TAW  →  next day  I_net = min(Dr, I_max),   I_gross = I_net / Ea</pre><ul><li>الرموز: Dr استنزاف منطقة الجذور، TAW الماء المتاح، RAW الماء السهل الاستخدام، Ks معامل الإجهاد، RO الجريان، DP الرشح العميق، Ea كفاءة الري، I_max أقصى عمق صافٍ للنظام.</li><li>منحنى Kc بأربعة أطوار: ثابت Kc,ini ثم خطي حتى Kc,mid ثم ثابت ثم خطي حتى Kc,end. الساعة (clock) أيام منذ الزراعة أو GDD حسب المحصول.</li></ul>
       <p>مطر التوقع يدخل كاملاً إذا بلغ احتماله 60% وإلا يُهمل. نقص رطوبة التربة عند الزراعة يُدخله المستخدم. المحرك منقول من منصة الري ويُغلق ميزان الكتلة بخطأ صفري في اختباراتها.</p></details>
@@ -199,18 +200,22 @@ frost watch:    Tmin ≤ T_watch    (default 2 °C)
 heat danger:    Tmax ≥ Tmax,crop
 heat warning:   Tmax > Topt,high
 heat wave:      ≥ 3 consecutive days with Tmax > Topt,high</pre>
-      <p>حدا الصقيع عامّان لا يراعيان طور المحصول (الأزهار أحسّ من الأوراق). عدّلهما حسب المحصول.</p></details>
+      <p>حدا الصقيع عامّان لا يراعيان طور المحصول (الأزهار أحسّ من الأوراق). عدّلهما حسب المحصول. تنبيه: Tmax,crop في القسم 1 هو الحد الأعلى لتطور المحصول بدلالة متوسط الحرارة، وليس حد ضرر؛ واستعماله هنا مقابل الحرارة العظمى اليومية تنبيه مبكر فقط، وأذى الحرارة عند التزهير يحتاج حد ضرر خاصاً بالطور.</p></details>
 
     <details><summary>11) المصادر وحدود الاستخدام</summary>
       <ul>
         <li>FAO Irrigation and Drainage Paper 56 (Allen وآخرون 1998)، وبيانات NASA POWER (مجتمع AG)، وCHIRPS v3، وتوقعات Open-Meteo.</li>
+        <li>FAO Irrigation and Drainage Paper 33: Yield Response to Water (Doorenbos وKassam 1979). USDA-SCS, National Engineering Handbook, Section 4 Hydrology (1972) لطريقة الرقم المنحني. Funk وآخرون 2015, CHIRPS, Scientific Data 2:150066. Stackhouse وآخرون، NASA POWER. van Ittersum وآخرون 2013, Field Crops Research 143:4–17 (مفاهيم الغلة المحتملة وقيد الماء والفعلية).</li>
         <li>التوقعات بعد اليوم الخامس ضعيفة الدقة. مواقع المحافظات والمناطق نقاط تمثيلية، فاستخدم إحداثيات حقلك وارتفاعه للدقة.</li>
         <li>أداة دعم قرار بحثية: عاير حدود المحاصيل والأوزان حقلياً قبل الاعتماد التشغيلي.</li>
       </ul></details>
 
     <details><summary>12) التغير المناخي والسيناريوهات: الانخفاض عن الغلة المحتملة</summary>
 <pre class="eq" dir="ltr">Tmin' = Tmin + ΔT      Tmax' = Tmax + ΔT      P' = P · (1 + ΔP/100)
-ET0' = Penman-Monteith(Tmin', Tmax', ea = e°(Tdew), Rs, u2)      (ea fixed)
+ET0' = Penman-Monteith(Tmin', Tmax', ea = e°(Tdew), Rs, u2)      (ea: see humidity option)
+ea' = ea · [e°(Tmax')+e°(Tmin')] / [e°(Tmax)+e°(Tmin)]     constant-RH option (default)
+ea' = ea                                                    constant-dewpoint option
+RHmin' = 100 · ea' / e°(Tmax')     (used by Kc adjustment, Eq. 62)
 
 GDD_d  = max(0, (min(Tmin',Tup) + min(Tmax',Tup)) / 2 − Tbase)
 stage s ends when  Σ GDD_d ≥ G_s          (G_s fixed per crop / cultivar)
@@ -223,8 +228,8 @@ L_frost = clamp01( Σ_days sev · γ_stage )     sev = 1 if Tmin ≤ −2 °C by
 
 Loss    = 1 − (1 − L_heat)(1 − L_water)(1 − L_frost)
 share_i = Loss · ln(1 − L_i) / Σ_j ln(1 − L_j)       (Σ share_i = Loss)</pre>
-      <p>الغلة المحتملة هي غلة موسم بلا إجهاد، والناتج نسبة انخفاض عنها لا غلة مطلقة. تُعاد حسابات مواسم سابقة مرصودة بطريقة الفروق (Delta): نضيف ΔT إلى الحرارة الصغرى والعظمى ونضرب المطر بـ(1+ΔP)، مع إبقاء ضغط البخار الفعلي ثابتاً. تُجمع العوامل بالضرب لأن الفقد بعامل يقلل ما يتبقى للآخر، ثم يُوزَّع الفقد الكلي على العوامل بحصص لوغاريتمية مجموعها الفقد الكلي تماماً. ويُذكر الطور الأشد تأثراً لكل عامل. الأطوار تتقدم بالزمن الحراري في كل سيناريو: الاحترار يقصّر الأطوار ويبكّر النضج فتنزاح نافذتا الحرارة العالية والصقيع، ويُعرض الفرق في طول الموسم. المحاصيل التي معاملاتها بالأيام تُحوَّل إلى حدود GDD تكافئ تلك الأيام في مناخ الأساس، ويمكن للباحث إدخال حدود صنفه مباشرة. الإشعاع الشمسي لا يدخل في هذا الحساب.</p>
-      <p><b>الحدود:</b> معاملات الحساسية (β وأوزان الأطوار وخسائر الصقيع وKy) قيم أولية غير معايَرة بملاحظات حقلية؛ السيناريو لا يغيّر تباين الطقس ولا يشمل تأثير CO₂ ولا تغيّر موعد الزراعة (الموعد ثابت سنوياً)؛ ولا تُراعى فترات البرد اللازمة للإزهار (vernalization) ولا حساسية طول النهار؛ ولا يشمل الآفات والأمراض. النتائج للمقارنة بين السيناريوهات لا للتنبؤ بغلة حقل بعينه.</p></details>
+      <p><b>تعريف:</b> «الغلة المحتملة» هنا غلة مرجعية لموسم بلا أي إجهاد (حرارة أو ماء أو صقيع) وليست Yp بتعريف نمذجة المحاصيل (van Ittersum وآخرون 2013)، التي تشمل أثر الحرارة والإشعاع وتستثني قيد الماء والمغذيات. الناتج نسبة انخفاض عنها لا غلة مطلقة. تُعاد حسابات مواسم سابقة مرصودة بطريقة الفروق (Delta): نضيف ΔT إلى الحرارة الصغرى والعظمى ونضرب المطر بـ(1+ΔP)، وتُحدَّث الرطوبة بأحد افتراضين يختاره المستخدم: رطوبة نسبية ثابتة (الافتراضي، الأشيع في دراسات الأثر) أو نقطة ندى ثابتة (تُنقص الرطوبة النسبية وتزيد ET₀ أكثر). عند غياب نقطة الندى أو الإشعاع أو الرياح يُعدَّل ET₀ بنسبة تجريبية (T̄+ΔT+17.8)/(T̄+17.8) ويُنبَّه إلى ذلك. تُجمع العوامل بالضرب لأن الفقد بعامل يقلل ما يتبقى للآخر، ثم يُوزَّع الفقد الكلي على العوامل بحصص لوغاريتمية مجموعها الفقد الكلي تماماً؛ وهذا اصطلاح حسابي لا يعتمد على ترتيب العوامل، وليس فصلاً سببياً للتفاعلات بينها. Ky موسمي واحد من جدول المحصول أو FAO-33 (1.0 إن لم تتوفر قيمة)، ولا يعبّر عن حساسية الطور كما في Ky لكل طور. ويُذكر الطور الأشد تأثراً لكل عامل. الأطوار تتقدم بالزمن الحراري في كل سيناريو: الاحترار يقصّر الأطوار ويبكّر النضج فتنزاح نافذتا الحرارة العالية والصقيع، ويُعرض الفرق في طول الموسم. المحاصيل التي معاملاتها بالأيام تُحوَّل إلى حدود GDD تكافئ تلك الأيام في مناخ الأساس، ويمكن للباحث إدخال حدود صنفه مباشرة. الإشعاع الشمسي لا يدخل في هذا الحساب.</p>
+      <p><b>الحدود:</b> معاملات الحساسية (β وأوزان الأطوار وخسائر الصقيع وKy) قيم أولية غير معايَرة بملاحظات حقلية؛ السيناريو لا يغيّر تباين الطقس ولا يشمل تأثير CO₂ ولا تغيّر موعد الزراعة (الموعد ثابت سنوياً)؛ ولا تُراعى فترات البرد اللازمة للإزهار (vernalization) ولا حساسية طول النهار؛ ولا يشمل الآفات والأمراض. الإجهاد الحراري يُقاس بمتوسط الحرارة اليومي مقابل حدود التطور، فيقلل أثر موجات الحر القصيرة عند التزهير. السيناريوهات هنا <b>حساسية</b> (إضافة ثابتة ΔT وتغيير نسبي ΔP بلا تغيير في تباين الطقس أو تواتر المطر) وليست إسقاطات مناخية من نماذج GCM أو مسارات SSP. النتائج للمقارنة بين السيناريوهات لا للتنبؤ بغلة حقل بعينه.</p></details>
   </section>
 
   <p><button type="button" class="link" id="check">🔌 فحص الاتصال</button></p>
@@ -232,7 +237,7 @@ share_i = Loss · ln(1 − L_i) / Σ_j ln(1 − L_j)       (Σ share_i = Loss)</
   <div id="status" role="status"></div>
   <div id="results"></div>
 </main>
-<footer>تطوير: د.م. أيمن حجازي — دائرة بحوث الموارد الطبيعية — GCSAR · <span id="ver">الإصدار 1.2.0</span></footer>
+<footer>تطوير: د.م. أيمن حجازي — دائرة بحوث الموارد الطبيعية — GCSAR · <span id="ver">الإصدار 1.2.1</span></footer>
 
 <script src="js/engine/fao56.js"></script>
 <script src="js/engine/crops.js"></script>

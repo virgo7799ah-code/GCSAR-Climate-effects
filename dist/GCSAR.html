@@ -140,7 +140,7 @@ span.sw.seg-heat { background:var(--c-heat); } span.sw.seg-water { background:va
     <div id="stationBox" hidden>
       <input type="file" id="file" accept=".csv,.xlsx">
       <button type="button" class="link" id="template">تنزيل قالب CSV</button>
-      <p class="hint">إلزامي: date, tmin, tmax. للإجهاد الضوئي: rs. للموازنة المائية: rain مع et0، أو rs وu2 (م/ث على ارتفاع 2 م) وrhmin وrhmax.</p>
+      <p class="hint">إلزامي: date, tmin, tmax. للإجهاد الإشعاعي: rs. للموازنة المائية: rain مع et0، أو rs وu2 (م/ث على ارتفاع 2 م) وrhmin وrhmax.</p>
       <div id="fileStatus"></div>
     </div>
   </section>
@@ -179,7 +179,8 @@ span.sw.seg-heat { background:var(--c-heat); } span.sw.seg-water { background:va
     </tbody></table></div>
     <details><summary>معاملات الحساسية (قيم أولية تحتاج معايرة)</summary>
       <div class="grid">
-        <label>Ky حساسية الغلة للماء<input type="number" id="cKy" value="1" step="0.1" min="0"></label>
+        <label>Ky حساسية الغلة للماء (فارغ = قيمة المحصول)<input type="number" id="cKy" placeholder="تلقائي" step="0.05" min="0"></label>
+        <label>افتراض الرطوبة تحت الاحترار<select id="cHum"><option value="rh">رطوبة نسبية ثابتة (ea تزداد مع الحرارة)</option><option value="tdew">نقطة ندى ثابتة (ea ثابت)</option></select></label>
         <label>β حساسية الحرارة<input type="number" id="cBeta" value="1" step="0.1" min="0"></label>
         <label>حد الصقيع المسبب للضرر °م<input type="number" id="cDanger" value="-2" step="0.5"></label>
         <label>خسارة يوم صقيع خطر في منتصف الموسم (كسر)<input type="number" id="cFrost" value="0.05" step="0.01" min="0"></label>
@@ -207,7 +208,7 @@ S_h = 1 − (T̄ − Tbase) / (Topt,low − Tbase)   if  Tbase < T̄ < Topt,low 
 S_h = (T̄ − Topt,high) / (Tmax − Topt,high)   if  Topt,high < T̄ < Tmax      (S_h = 1 when T̄ ≥ Tmax)</pre>
       <p>حدود كل محصول (Tbase وTopt وTmax) من جدول محاصيل GCSAR. القيمة بين 0 (لا إجهاد) و1 (كامل).</p></details>
 
-    <details><summary>2) الإجهاد الضوئي</summary>
+    <details><summary>2) الإجهاد الإشعاعي</summary>
 <pre class="eq" dir="ltr">S_r = 1                            if  Rs ≤ 0.1
 S_r = (Low − Rs) / Low             if  Rs < Low
 S_r = min(1, (Rs − High) / High)   if  Rs > High
@@ -224,7 +225,7 @@ S_r = 0                            otherwise</pre></details>
     <details><summary>5) التراكم الحراري GDD</summary>
 <pre class="eq" dir="ltr">T'min = max(Tmin, Tbase)      T'max = min(Tmax, Topt,high)
 GDD = max(0, (T'min + T'max)/2 − Tbase)          GDD التراكمي = مجموع GDD اليومي</pre>
-      <p>هذا المؤشر للعرض. أطوار النمو في الموازنة المائية تستخدم معاملات المحصول المحلية: أيام منذ الزراعة، أو GDD بحدّه الأعلى Tupper للقمح والشعير والذرة (FAO-56).</p></details>
+      <p>هذا المؤشر للعرض فقط. أما أطوار النمو (الموازنة المائية وتبويب المناخ) فتستخدم صيغة مختلفة قليلاً: يُحدّ كل من Tmin وTmax بـ Tupper دون رفع Tmin إلى Tbase (القسم 12)، أي أن GDD المعروض في الجداول قد يختلف عن GDD الذي يقود الأطوار. الأطوار تقاد بالأيام منذ الزراعة أو بـ GDD حسب معاملات المحصول (FAO-56).</p></details>
 
     <details open><summary>6) البخر-نتح المرجعي ET₀ (FAO-56 بنمان–مونتيث)</summary>
 <pre class="eq" dir="ltr">         0.408·Δ·(Rn − G) + γ · 900/(T+273) · u2 · (es − ea)
@@ -240,7 +241,7 @@ ea = (e°(Tmin)·RHmax + e°(Tmax)·RHmin) / 200    (forecast / station: Eq. 17)
 Rn = 0.77·Rs − Rnl
 Rnl = 4.903e-9 · (Tmax,K⁴ + Tmin,K⁴)/2 · (0.34 − 0.14·√ea) · (1.35·Rs/Rso − 0.35)
 Rso = (0.75 + 2e-5·z) · Ra          Ra: extraterrestrial radiation (Eq. 21)
-NASA-corrected data:  0.25 ≤ Rs/Rso ≤ 1.0</pre>
+NASA-corrected data:  0.25 ≤ Rs/Rso ≤ 1.0   (research variant; FAO-56 uses 0.3–1.0)</pre>
       <p>اختُبرت المعادلة على المثال 18 من FAO-56 (أوكل، 6 تموز): 3.88 مم/يوم مقابل 3.9 المنشورة.</p></details>
 
     <details open><summary>7) تصحيح بيانات ناسا (منهجية بحث النشابية)</summary>
@@ -272,7 +273,7 @@ Dr,i = Dr,i−1 − (P − RO) − I + ETc,adj + DP        (Dr ≤ TAW)
 Runoff (SCS):  S = 25400/CN − 254,  Ia = 0.2·S
                RO = (P − Ia)² / (P + 0.8·S)  if P > Ia,  else 0
 Root depth:    Zr = Zr,min + (Zr,max − Zr,min) · min(1, clock / devEnd)
-Kc climate adjustment (non-local crops):
+Kc climate adjustment (Eq. 62; Kc,mid and Kc,end only; non-local crops):
                Kc = Kc,table + (0.04·(u2 − 2) − 0.004·(RHmin − 45)) · (h/3)^0.3
 Scheduled irrigation:  when Dr ≥ p·TAW  →  next day  I_net = min(Dr, I_max),   I_gross = I_net / Ea</pre><ul><li>الرموز: Dr استنزاف منطقة الجذور، TAW الماء المتاح، RAW الماء السهل الاستخدام، Ks معامل الإجهاد، RO الجريان، DP الرشح العميق، Ea كفاءة الري، I_max أقصى عمق صافٍ للنظام.</li><li>منحنى Kc بأربعة أطوار: ثابت Kc,ini ثم خطي حتى Kc,mid ثم ثابت ثم خطي حتى Kc,end. الساعة (clock) أيام منذ الزراعة أو GDD حسب المحصول.</li></ul>
       <p>مطر التوقع يدخل كاملاً إذا بلغ احتماله 60% وإلا يُهمل. نقص رطوبة التربة عند الزراعة يُدخله المستخدم. المحرك منقول من منصة الري ويُغلق ميزان الكتلة بخطأ صفري في اختباراتها.</p></details>
@@ -283,18 +284,22 @@ frost watch:    Tmin ≤ T_watch    (default 2 °C)
 heat danger:    Tmax ≥ Tmax,crop
 heat warning:   Tmax > Topt,high
 heat wave:      ≥ 3 consecutive days with Tmax > Topt,high</pre>
-      <p>حدا الصقيع عامّان لا يراعيان طور المحصول (الأزهار أحسّ من الأوراق). عدّلهما حسب المحصول.</p></details>
+      <p>حدا الصقيع عامّان لا يراعيان طور المحصول (الأزهار أحسّ من الأوراق). عدّلهما حسب المحصول. تنبيه: Tmax,crop في القسم 1 هو الحد الأعلى لتطور المحصول بدلالة متوسط الحرارة، وليس حد ضرر؛ واستعماله هنا مقابل الحرارة العظمى اليومية تنبيه مبكر فقط، وأذى الحرارة عند التزهير يحتاج حد ضرر خاصاً بالطور.</p></details>
 
     <details><summary>11) المصادر وحدود الاستخدام</summary>
       <ul>
         <li>FAO Irrigation and Drainage Paper 56 (Allen وآخرون 1998)، وبيانات NASA POWER (مجتمع AG)، وCHIRPS v3، وتوقعات Open-Meteo.</li>
+        <li>FAO Irrigation and Drainage Paper 33: Yield Response to Water (Doorenbos وKassam 1979). USDA-SCS, National Engineering Handbook, Section 4 Hydrology (1972) لطريقة الرقم المنحني. Funk وآخرون 2015, CHIRPS, Scientific Data 2:150066. Stackhouse وآخرون، NASA POWER. van Ittersum وآخرون 2013, Field Crops Research 143:4–17 (مفاهيم الغلة المحتملة وقيد الماء والفعلية).</li>
         <li>التوقعات بعد اليوم الخامس ضعيفة الدقة. مواقع المحافظات والمناطق نقاط تمثيلية، فاستخدم إحداثيات حقلك وارتفاعه للدقة.</li>
         <li>أداة دعم قرار بحثية: عاير حدود المحاصيل والأوزان حقلياً قبل الاعتماد التشغيلي.</li>
       </ul></details>
 
     <details><summary>12) التغير المناخي والسيناريوهات: الانخفاض عن الغلة المحتملة</summary>
 <pre class="eq" dir="ltr">Tmin' = Tmin + ΔT      Tmax' = Tmax + ΔT      P' = P · (1 + ΔP/100)
-ET0' = Penman-Monteith(Tmin', Tmax', ea = e°(Tdew), Rs, u2)      (ea fixed)
+ET0' = Penman-Monteith(Tmin', Tmax', ea = e°(Tdew), Rs, u2)      (ea: see humidity option)
+ea' = ea · [e°(Tmax')+e°(Tmin')] / [e°(Tmax)+e°(Tmin)]     constant-RH option (default)
+ea' = ea                                                    constant-dewpoint option
+RHmin' = 100 · ea' / e°(Tmax')     (used by Kc adjustment, Eq. 62)
 
 GDD_d  = max(0, (min(Tmin',Tup) + min(Tmax',Tup)) / 2 − Tbase)
 stage s ends when  Σ GDD_d ≥ G_s          (G_s fixed per crop / cultivar)
@@ -307,8 +312,8 @@ L_frost = clamp01( Σ_days sev · γ_stage )     sev = 1 if Tmin ≤ −2 °C by
 
 Loss    = 1 − (1 − L_heat)(1 − L_water)(1 − L_frost)
 share_i = Loss · ln(1 − L_i) / Σ_j ln(1 − L_j)       (Σ share_i = Loss)</pre>
-      <p>الغلة المحتملة هي غلة موسم بلا إجهاد، والناتج نسبة انخفاض عنها لا غلة مطلقة. تُعاد حسابات مواسم سابقة مرصودة بطريقة الفروق (Delta): نضيف ΔT إلى الحرارة الصغرى والعظمى ونضرب المطر بـ(1+ΔP)، مع إبقاء ضغط البخار الفعلي ثابتاً. تُجمع العوامل بالضرب لأن الفقد بعامل يقلل ما يتبقى للآخر، ثم يُوزَّع الفقد الكلي على العوامل بحصص لوغاريتمية مجموعها الفقد الكلي تماماً. ويُذكر الطور الأشد تأثراً لكل عامل. الأطوار تتقدم بالزمن الحراري في كل سيناريو: الاحترار يقصّر الأطوار ويبكّر النضج فتنزاح نافذتا الحرارة العالية والصقيع، ويُعرض الفرق في طول الموسم. المحاصيل التي معاملاتها بالأيام تُحوَّل إلى حدود GDD تكافئ تلك الأيام في مناخ الأساس، ويمكن للباحث إدخال حدود صنفه مباشرة. الإشعاع الشمسي لا يدخل في هذا الحساب.</p>
-      <p><b>الحدود:</b> معاملات الحساسية (β وأوزان الأطوار وخسائر الصقيع وKy) قيم أولية غير معايَرة بملاحظات حقلية؛ السيناريو لا يغيّر تباين الطقس ولا يشمل تأثير CO₂ ولا تغيّر موعد الزراعة (الموعد ثابت سنوياً)؛ ولا تُراعى فترات البرد اللازمة للإزهار (vernalization) ولا حساسية طول النهار؛ ولا يشمل الآفات والأمراض. النتائج للمقارنة بين السيناريوهات لا للتنبؤ بغلة حقل بعينه.</p></details>
+      <p><b>تعريف:</b> «الغلة المحتملة» هنا غلة مرجعية لموسم بلا أي إجهاد (حرارة أو ماء أو صقيع) وليست Yp بتعريف نمذجة المحاصيل (van Ittersum وآخرون 2013)، التي تشمل أثر الحرارة والإشعاع وتستثني قيد الماء والمغذيات. الناتج نسبة انخفاض عنها لا غلة مطلقة. تُعاد حسابات مواسم سابقة مرصودة بطريقة الفروق (Delta): نضيف ΔT إلى الحرارة الصغرى والعظمى ونضرب المطر بـ(1+ΔP)، وتُحدَّث الرطوبة بأحد افتراضين يختاره المستخدم: رطوبة نسبية ثابتة (الافتراضي، الأشيع في دراسات الأثر) أو نقطة ندى ثابتة (تُنقص الرطوبة النسبية وتزيد ET₀ أكثر). عند غياب نقطة الندى أو الإشعاع أو الرياح يُعدَّل ET₀ بنسبة تجريبية (T̄+ΔT+17.8)/(T̄+17.8) ويُنبَّه إلى ذلك. تُجمع العوامل بالضرب لأن الفقد بعامل يقلل ما يتبقى للآخر، ثم يُوزَّع الفقد الكلي على العوامل بحصص لوغاريتمية مجموعها الفقد الكلي تماماً؛ وهذا اصطلاح حسابي لا يعتمد على ترتيب العوامل، وليس فصلاً سببياً للتفاعلات بينها. Ky موسمي واحد من جدول المحصول أو FAO-33 (1.0 إن لم تتوفر قيمة)، ولا يعبّر عن حساسية الطور كما في Ky لكل طور. ويُذكر الطور الأشد تأثراً لكل عامل. الأطوار تتقدم بالزمن الحراري في كل سيناريو: الاحترار يقصّر الأطوار ويبكّر النضج فتنزاح نافذتا الحرارة العالية والصقيع، ويُعرض الفرق في طول الموسم. المحاصيل التي معاملاتها بالأيام تُحوَّل إلى حدود GDD تكافئ تلك الأيام في مناخ الأساس، ويمكن للباحث إدخال حدود صنفه مباشرة. الإشعاع الشمسي لا يدخل في هذا الحساب.</p>
+      <p><b>الحدود:</b> معاملات الحساسية (β وأوزان الأطوار وخسائر الصقيع وKy) قيم أولية غير معايَرة بملاحظات حقلية؛ السيناريو لا يغيّر تباين الطقس ولا يشمل تأثير CO₂ ولا تغيّر موعد الزراعة (الموعد ثابت سنوياً)؛ ولا تُراعى فترات البرد اللازمة للإزهار (vernalization) ولا حساسية طول النهار؛ ولا يشمل الآفات والأمراض. الإجهاد الحراري يُقاس بمتوسط الحرارة اليومي مقابل حدود التطور، فيقلل أثر موجات الحر القصيرة عند التزهير. السيناريوهات هنا <b>حساسية</b> (إضافة ثابتة ΔT وتغيير نسبي ΔP بلا تغيير في تباين الطقس أو تواتر المطر) وليست إسقاطات مناخية من نماذج GCM أو مسارات SSP. النتائج للمقارنة بين السيناريوهات لا للتنبؤ بغلة حقل بعينه.</p></details>
   </section>
 
   <p><button type="button" class="link" id="check">🔌 فحص الاتصال</button></p>
@@ -316,7 +321,7 @@ share_i = Loss · ln(1 − L_i) / Σ_j ln(1 − L_j)       (Σ share_i = Loss)</
   <div id="status" role="status"></div>
   <div id="results"></div>
 </main>
-<footer>تطوير: د.م. أيمن حجازي — دائرة بحوث الموارد الطبيعية — GCSAR · <span id="ver">الإصدار 1.2.0</span></footer>
+<footer>تطوير: د.م. أيمن حجازي — دائرة بحوث الموارد الطبيعية — GCSAR · <span id="ver">الإصدار 1.2.1</span></footer>
 
 <script>
 /* GCSAR.Fao56 — FAO-56 reference evapotranspiration and climate helpers.
@@ -1205,7 +1210,7 @@ const GCSAR_CORRECTION_VALIDATION={"source":"nashabiyah-nasa-power/results","met
  * الغلة المحتملة = غلة موسم بلا إجهاد. الناتج نسبة فقد، لا رقم غلة.
  *
  * السيناريو (طريقة الفروق Delta): تُعاد حسابات موسم مرصود بعد إضافة ΔT إلى Tmin وTmax وضرب المطر في (1 + ΔP).
- *   ET0 يُعاد بنمان–مونتيث بالحرارة الجديدة مع ثبات ضغط البخار الفعلي ea (Tdew ثابتة)؛ وإذا غابت المركّبات: نسبة (T̄+ΔT+17.8)/(T̄+17.8).
+ *   ET0 يُعاد بنمان–مونتيث بالحرارة الجديدة؛ ea إما ∝ e°(T) (رطوبة نسبية ثابتة، الافتراضي) أو ثابت (نقطة ندى ثابتة)؛ وRHmin تُحدَّث لتتسق. وإذا غابت المركّبات: نسبة تقريبية (T̄+ΔT+17.8)/(T̄+17.8).
  * الفقد بكل عامل (مضروباً لا مجموعاً):
  *   حرارة عالية:  L_h = β · Σ w_s·S_hot / Σ w_s          S_hot = (T̄ − Topt,high)/(Tmax − Topt,high) محصورة في [0,1]
  *   إجهاد مائي:   L_w = Ky · (1 − ETc,adj/ETc)           (FAO-33، موسمي)
@@ -1216,10 +1221,16 @@ const GCSAR_CORRECTION_VALIDATION={"source":"nashabiyah-nasa-power/results","met
 (function (root) {
   'use strict';
   const G = root.GCSAR = root.GCSAR || {};
-  const DEFAULTS = { heatBeta: 1, heatW: [0.5, 1, 2, 1], frostDanger: -2, frostWatch: 0, watchWeight: 0, frostLoss: [0, 0.005, 0.05, 0.02], ky: 1 };
+  const DEFAULTS = { heatBeta: 1, heatW: [0.5, 1, 2, 1], frostDanger: -2, frostWatch: 0, watchWeight: 0, frostLoss: [0, 0.005, 0.05, 0.02], ky: null };
   const clamp01 = x => Math.max(0, Math.min(1, x));
   const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
   const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+
+  /** Ky الموسمي (FAO-33, Doorenbos & Kassam 1979, جدول المحاصيل) للمحاصيل التي لا ky لها في جدول المنصة؛ غير المذكور = 1.0 (بلا مرجع). */
+  const KY_FAO33 = { wheat_l: 1.05, maize_l: 1.25, potato: 1.1, tomato: 1.05, cotton: 0.85, sunflower: 0.95, soybean: 0.85, sugarbeet: 1.0, beet_autumn: 1.0, onion: 1.1, bean: 1.15, cabbage: 0.95, pepper: 1.1, sorghum: 0.9, groundnut: 0.7, grape: 0.85 };
+  const kyFor = crop => Number.isFinite(crop.ky) ? { ky: crop.ky, src: 'جدول المحصول (FAO-33)' } : KY_FAO33[crop.key] ? { ky: KY_FAO33[crop.key], src: 'FAO-33 (قيمة موسمية)' } : { ky: 1, src: 'افتراضي 1.0 (لا قيمة مرجعية)' };
+  const e0 = T => 0.6108 * Math.exp(17.27 * T / (T + 237.3));
+  const dewFromEa = ea => { const l = Math.log(ea / 0.6108); return 237.3 * l / (17.27 - l); };
 
   const hotStress = (tmin, tmax, c) => { const t = (tmin + tmax) / 2; if (t <= c.toptHigh) return 0; if (t >= c.tmax) return 1; const r = c.tmax - c.toptHigh; return r <= 0 ? 1 : (t - c.toptHigh) / r; };
 
@@ -1247,18 +1258,24 @@ const GCSAR_CORRECTION_VALIDATION={"source":"nashabiyah-nasa-power/results","met
     return t.radiative + t.aerodynamic;
   }
 
-  /** sc = { dT (°م), dRain (%) }  → { days, approx } */
-  function scenarioDays(days, sc, site) {
+  /** sc = { dT (°م), dRain (%) }, opts.humidity: 'rh' (رطوبة نسبية ثابتة: ea ∝ es، الافتراضي) | 'tdew' (نقطة الندى ثابتة: ea ثابت).
+   *  يُحدَّث Tdew وRHmin بما يتسق مع الافتراض لأن Kc (المعادلة 62) تستعمل RHmin.  → { days, approx } */
+  function scenarioDays(days, sc, site, opts) {
     const dT = +sc.dT || 0, dR = +sc.dRain || 0; if (!dT && !dR) return { days, approx: 0 };
-    let approx = 0;
+    const mode = (opts && opts.humidity) || 'rh'; let approx = 0;
     const out = days.map(d => {
       const tmin = d.tmin + dT, tmax = d.tmax + dT, rain = Number.isFinite(d.rain) ? Math.max(0, d.rain * (1 + dR / 100)) : d.rain;
-      let et0 = d.et0;
+      let et0 = d.et0, tdew = d.tdew, rhmin = d.rhmin;
+      if (dT && Number.isFinite(d.tdew)) {
+        const ea0 = e0(Math.min(d.tdew, d.tmin)), ea = mode === 'rh' ? ea0 * ((e0(tmax) + e0(tmin)) / (e0(d.tmax) + e0(d.tmin))) : ea0;
+        tdew = Math.min(dewFromEa(ea), tmin);
+        if (Number.isFinite(d.rhmin)) rhmin = Math.max(1, Math.min(100, 100 * Math.min(ea, e0(tmin)) / e0(tmax)));
+      }
       if (dT && Number.isFinite(d.et0)) {
-        if ([d.tdew, d.rs, d.u2].every(Number.isFinite)) et0 = Math.max(0, pmEt0(d, tmin, tmax, site));
+        if ([d.tdew, d.rs, d.u2].every(Number.isFinite)) et0 = Math.max(0, pmEt0({ ...d, tdew }, tmin, tmax, site));
         else { const t = (d.tmin + d.tmax) / 2; et0 = d.et0 * (t + dT + 17.8) / (t + 17.8); approx++; }
       }
-      return { ...d, tmin, tmax, rain, et0, et0Unc: undefined };
+      return { ...d, tmin, tmax, rain, et0, tdew, rhmin, et0Unc: undefined };
     });
     return { days: out, approx };
   }
@@ -1272,12 +1289,13 @@ const GCSAR_CORRECTION_VALIDATION={"source":"nashabiyah-nasa-power/results","met
     if (!last || last.Stage < 4) return { ok: false, skip: 'الموسم لم ينتهِ في البيانات' };
     const gaps = out.summary.missing + out.forecast.missing; if (gaps > 2) return { ok: false, skip: `${gaps} يوماً مفقوداً` };
     const P = { ...DEFAULTS, ...ctx.params }, byDate = new Map(w.map(d => [d.date, d])), sd = out.days.filter(d => d.Stage < 4);
-    let sw = 0, hs = 0, lf = 0; const stageLen = [0, 0, 0, 0], hSt = [0, 0, 0, 0], fSt = [0, 0, 0, 0], wSt = [0, 0, 0, 0]; let deficit = 0;
+    if (!Number.isFinite(P.ky)) P.ky = kyFor(ctx.waterCrop).ky;
+    let sw = 0, hs = 0, lf = 0; const stageLen = [0, 0, 0, 0], hSt = [0, 0, 0, 0], fSt = [0, 0, 0, 0], wSt = [0, 0, 0, 0]; 
     for (const b of sd) {
       const d = byDate.get(b.Date); if (!d) continue; const st = b.Stage;
       stageLen[st]++; const s = hotStress(d.tmin, d.tmax, ctx.cropC), ww = P.heatW[st]; sw += ww; hs += ww * s; hSt[st] += ww * s;
       const sev = d.tmin <= P.frostDanger ? 1 : d.tmin <= P.frostWatch ? P.watchWeight : 0, l = sev * P.frostLoss[st]; lf += l; fSt[st] += l;
-      const def = Math.max(0, b.ETc - b.ETcAdj); deficit += def; wSt[st] += def;
+      const def = Math.max(0, b.ETc - b.ETcAdj); wSt[st] += def;
     }
     const L = { heat: clamp01(P.heatBeta * (sw ? hs / sw : 0)), water: clamp01(P.ky * (1 - out.summary.ETcAdjOverETc)), frost: clamp01(lf) };
     const keep = (1 - L.heat) * (1 - L.water) * (1 - L.frost), total = 1 - keep, lg = x => -Math.log(1 - Math.min(x, 0.999999));
@@ -1307,14 +1325,14 @@ const GCSAR_CORRECTION_VALIDATION={"source":"nashabiyah-nasa-power/results","met
     for (const s of sowings) { const r = runSeason(days, s, c2); if (r.ok) valid.push(s); else skipped.push({ sowing: s, reason: r.skip }); }
     const use = valid.slice(-maxSeasons);
     const results = scenarios.map(sc => {
-      const { days: sd, approx } = scenarioDays(days, sc, ctx.site);
+      const { days: sd, approx } = scenarioDays(days, sc, ctx.site, ctx.params);
       const seasons = use.map(s => runSeason(sd, s, c2)).filter(r => r.ok);
       return { scenario: sc, approx, seasons, agg: aggregate(seasons) };
     });
     return { results, skipped, seasons: use, phenology: th };
   }
 
-  G.Climate = { thermalLimits, DEFAULTS, hotStress, pmEt0, scenarioDays, runSeason, aggregate, evaluate };
+  G.Climate = { kyFor, KY_FAO33, thermalLimits, DEFAULTS, hotStress, pmEt0, scenarioDays, runSeason, aggregate, evaluate };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -1628,7 +1646,7 @@ const GCSAR_CORRECTION_VALIDATION={"source":"nashabiyah-nasa-power/results","met
   }
   const stressChart = rows => chart(rows.map(r => ({ date: r.date, total: r.total * 100, heat: r.heat * 100, rad: r.rad * 100, water: r.water === null ? null : r.water * 100 })),
     [{ key: 'total', label: 'الإجهاد الكلي', type: 'area', cls: 's-total' }, { key: 'heat', label: 'حراري', type: 'line', cls: 's-heat' },
-     { key: 'rad', label: 'ضوئي', type: 'line', cls: 's-rad' }, { key: 'water', label: 'مائي', type: 'line', cls: 's-water' }],
+     { key: 'rad', label: 'إشعاعي', type: 'line', cls: 's-rad' }, { key: 'water', label: 'مائي', type: 'line', cls: 's-water' }],
     { title: 'الإجهاد اليومي', unit: '%', max: 100, bands: [[40, 60, 'band-mid'], [60, 100, 'band-high']], decimals: 0 });
   const waterChart = rows => chart(rows.map(r => ({ date: r.date, rain: r.rain, irr: r.balance ? r.balance.Inet : null, et0: r.et0, etc: r.balance ? r.balance.ETc : null })),
     [{ key: 'rain', label: 'مطر', type: 'bar', cls: 's-rain' }, { key: 'irr', label: 'ري صافٍ', type: 'bar', cls: 's-irr' },
@@ -1648,12 +1666,12 @@ const GCSAR_CORRECTION_VALIDATION={"source":"nashabiyah-nasa-power/results","met
     const days = data.days.filter(d => d.date >= fld.sowing && d.date >= from && d.date <= to);
     const { rows, summary } = C.analyze(days, cr, wb);
     if (!summary) throw new Error('لا توجد أيام ضمن موسم المحصول. راجع تاريخ الزراعة والفترة.');
-    if (rows.some(r => !Number.isFinite(r.rs))) notes.push('الإشعاع غير متوفر في بعض الأيام: إجهادها الضوئي حُسب صفراً.');
+    if (rows.some(r => !Number.isFinite(r.rs))) notes.push('الإشعاع غير متوفر في بعض الأيام: إجهادها الإشعاعي حُسب صفراً.');
     const s = summary;
-    const head = ['التاريخ', 'صغرى', 'عظمى', 'إشعاع', 'مطر', 'ET0', '±ET0', 'GDD', 'GDD تراكمي', 'الطور', 'Ks', 'ري صافٍ', 'حراري', 'ضوئي', 'مائي', 'كلي', 'المستوى'];
+    const head = ['التاريخ', 'صغرى', 'عظمى', 'إشعاع', 'مطر', 'ET0', '±ET0', 'GDD', 'GDD تراكمي', 'الطور', 'Ks', 'ري صافٍ', 'حراري', 'إشعاعي', 'مائي', 'كلي', 'المستوى'];
     const cells = r => [r.date, f(r.tmin), f(r.tmax), f(r.rs), f(r.rain), f(r.et0, 2), f(r.et0Unc, 2), f(r.gdd), f(r.gddCum, 0), r.balance?.StageName ?? '—',
       f(r.balance?.Ks, 2), f(r.balance?.Inet), pct(r.heat), pct(r.rad), pct(r.water), pct(r.total), r.level];
-    let html = infoBlock(data.info, notes) + '<div class="kpis">' + kpi(f(s.gdd, 0), 'GDD') + kpi(pct(s.heat), 'إجهاد حراري') + kpi(pct(s.rad), 'إجهاد ضوئي') +
+    let html = infoBlock(data.info, notes) + '<div class="kpis">' + kpi(f(s.gdd, 0), 'GDD') + kpi(pct(s.heat), 'إجهاد حراري') + kpi(pct(s.rad), 'إجهاد إشعاعي') +
       kpi(pct(s.water), 'إجهاد مائي') + kpi(pct(s.total), `كلي — ${s.level}`) + kpi(`${s.stressDays}/${s.days}`, 'أيام إجهاد') + kpi(s.stage ?? '—', 'طور النمو');
     if (wb) html += kpi(f(wb.summary.ETc, 0), 'ETc مم منذ الزراعة') + kpi(f(wb.summary.P, 0), 'مطر مم منذ الزراعة') + kpi(f(wb.summary.Igross, 0), 'ري إجمالي مم منذ الزراعة');
     html += '</div>' + stressChart(rows) + (rows.some(r => Number.isFinite(r.et0)) ? waterChart(rows) : '') + table(head, rows.map(r => ({ cells: cells(r), cls: r.total > 0.6 ? 'sev2' : r.total > 0.4 ? 'sev1' : '' }))) +
@@ -1690,7 +1708,7 @@ const GCSAR_CORRECTION_VALIDATION={"source":"nashabiyah-nasa-power/results","met
     const fld = field(), cr = crop(), notes = [], now = today();
     const years = Math.round(numberOrNull('cYears') ?? 5); if (!(years >= 1 && years <= 10)) throw new Error('عدد المواسم بين 1 و10');
     const mmdd = G.Crops.CROPS[$('waterKey').value].sowMonthDay;
-    const params = { ky: numberOrNull('cKy') ?? 1, heatBeta: numberOrNull('cBeta') ?? 1, frostDanger: numberOrNull('cDanger') ?? -2 };
+    const params = { ky: numberOrNull('cKy'), humidity: $('cHum').value, heatBeta: numberOrNull('cBeta') ?? 1, frostDanger: numberOrNull('cDanger') ?? -2 };
     const fl = numberOrNull('cFrost'); if (fl !== null && fl >= 0) params.frostLoss = [0, 0.1 * fl, fl, 0.4 * fl];
     const gl = [...document.querySelectorAll('.gddL')].map(e => e.value.trim()), filled = gl.filter(x => x !== '');
     if (filled.length) { if (filled.length !== 4) throw new Error('أدخل حدود GDD الأربعة معاً أو اتركها كلها فارغة'); params.gddLimits = gl.map(Number);
@@ -1714,7 +1732,8 @@ const GCSAR_CORRECTION_VALIDATION={"source":"nashabiyah-nasa-power/results","met
     if (!ev.seasons.length) throw new Error('لا يوجد موسم كامل صالح في البيانات: ' + ev.skipped.map(x => `${x.sowing}: ${x.reason}`).join('، '));
     if (ev.skipped.length) notes.push('مواسم مستبعدة: ' + ev.skipped.map(x => `${x.sowing} (${x.reason})`).join('، '));
     if (ev.results.some(r => r.approx)) notes.push('بعض الأيام تفتقد مركّبات نمان–مونتيث (نقطة الندى أو الإشعاع أو الرياح): عُدّل ET₀ بنسبة تقريبية مع الحرارة.');
-    notes.push('الغلة المحتملة = غلة موسم بلا إجهاد؛ النسب أدناه انخفاض عنها لا غلة مطلقة. معاملات الحساسية قيم أولية غير معايَرة حقلياً.');
+    const kyi = G.Climate.kyFor(G.Crops.get($('waterKey').value)); notes.push(`Ky = ${params.ky ?? kyi.ky} (${params.ky !== null ? 'أدخله المستخدم' : kyi.src}). الرطوبة: ${params.humidity === 'rh' ? 'رطوبة نسبية ثابتة' : 'نقطة ندى ثابتة'}.`);
+    notes.push('الغلة المحتملة = غلة مرجعية لموسم بلا إجهاد؛ النسب أدناه انخفاض عنها لا غلة مطلقة. معاملات الحساسية قيم أولية غير معايَرة حقلياً.');
     const ph = ev.phenology, base = ev.results[0].agg;
     notes.push(ph.mode === 'user' ? 'الأطوار: حدود GDD أدخلها الباحث.' : ph.mode === 'crop' ? 'الأطوار: حدود GDD الحرارية للمحصول.' :
       `الأطوار: محصول أطواره بالأيام؛ حُوّلت إلى حدود GDD من مناخ الأساس (متوسط ${ph.n} مواسم): ${['iniEnd', 'devEnd', 'midEnd', 'lateEnd'].map(k => Math.round(ph.limits[k])).join(' / ')}.`);
@@ -1795,7 +1814,7 @@ const GCSAR_CORRECTION_VALIDATION={"source":"nashabiyah-nasa-power/results","met
     }
 
     const byDate = new Map((wb ? wb.days : []).map(d => [d.Date, d]));
-    const head = ['التاريخ', 'عظمى', 'صغرى', 'إشعاع', 'مطر', 'احتماله %', 'ET0', 'ETc', 'Ks', 'حراري', 'ضوئي', 'مائي', 'كلي', 'إنذار الطقس'];
+    const head = ['التاريخ', 'عظمى', 'صغرى', 'إشعاع', 'مطر', 'احتماله %', 'ET0', 'ETc', 'Ks', 'حراري', 'إشعاعي', 'مائي', 'كلي', 'إنذار الطقس'];
     const rows = future.map((d, i) => {
       const b = byDate.get(d.date), h = C.heatStress(d.tmin, d.tmax, cr), r = Number.isFinite(d.rs) ? C.radStress(d.rs, cr) : 0,
         ws = b && b.Stage < 4 && !b.MissingWeather ? 1 - b.Ks : null, total = C.totalStress(h, r, ws ?? 0);
