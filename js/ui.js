@@ -181,7 +181,7 @@
   }
   const stressChart = rows => chart(rows.map(r => ({ date: r.date, total: r.total * 100, heat: r.heat * 100, rad: r.rad * 100, water: r.water === null ? null : r.water * 100 })),
     [{ key: 'total', label: 'الإجهاد الكلي', type: 'area', cls: 's-total' }, { key: 'heat', label: 'حراري', type: 'line', cls: 's-heat' },
-     { key: 'rad', label: 'ضوئي', type: 'line', cls: 's-rad' }, { key: 'water', label: 'مائي', type: 'line', cls: 's-water' }],
+     { key: 'rad', label: 'إشعاعي', type: 'line', cls: 's-rad' }, { key: 'water', label: 'مائي', type: 'line', cls: 's-water' }],
     { title: 'الإجهاد اليومي', unit: '%', max: 100, bands: [[40, 60, 'band-mid'], [60, 100, 'band-high']], decimals: 0 });
   const waterChart = rows => chart(rows.map(r => ({ date: r.date, rain: r.rain, irr: r.balance ? r.balance.Inet : null, et0: r.et0, etc: r.balance ? r.balance.ETc : null })),
     [{ key: 'rain', label: 'مطر', type: 'bar', cls: 's-rain' }, { key: 'irr', label: 'ري صافٍ', type: 'bar', cls: 's-irr' },
@@ -201,12 +201,12 @@
     const days = data.days.filter(d => d.date >= fld.sowing && d.date >= from && d.date <= to);
     const { rows, summary } = C.analyze(days, cr, wb);
     if (!summary) throw new Error('لا توجد أيام ضمن موسم المحصول. راجع تاريخ الزراعة والفترة.');
-    if (rows.some(r => !Number.isFinite(r.rs))) notes.push('الإشعاع غير متوفر في بعض الأيام: إجهادها الضوئي حُسب صفراً.');
+    if (rows.some(r => !Number.isFinite(r.rs))) notes.push('الإشعاع غير متوفر في بعض الأيام: إجهادها الإشعاعي حُسب صفراً.');
     const s = summary;
-    const head = ['التاريخ', 'صغرى', 'عظمى', 'إشعاع', 'مطر', 'ET0', '±ET0', 'GDD', 'GDD تراكمي', 'الطور', 'Ks', 'ري صافٍ', 'حراري', 'ضوئي', 'مائي', 'كلي', 'المستوى'];
+    const head = ['التاريخ', 'صغرى', 'عظمى', 'إشعاع', 'مطر', 'ET0', '±ET0', 'GDD', 'GDD تراكمي', 'الطور', 'Ks', 'ري صافٍ', 'حراري', 'إشعاعي', 'مائي', 'كلي', 'المستوى'];
     const cells = r => [r.date, f(r.tmin), f(r.tmax), f(r.rs), f(r.rain), f(r.et0, 2), f(r.et0Unc, 2), f(r.gdd), f(r.gddCum, 0), r.balance?.StageName ?? '—',
       f(r.balance?.Ks, 2), f(r.balance?.Inet), pct(r.heat), pct(r.rad), pct(r.water), pct(r.total), r.level];
-    let html = infoBlock(data.info, notes) + '<div class="kpis">' + kpi(f(s.gdd, 0), 'GDD') + kpi(pct(s.heat), 'إجهاد حراري') + kpi(pct(s.rad), 'إجهاد ضوئي') +
+    let html = infoBlock(data.info, notes) + '<div class="kpis">' + kpi(f(s.gdd, 0), 'GDD') + kpi(pct(s.heat), 'إجهاد حراري') + kpi(pct(s.rad), 'إجهاد إشعاعي') +
       kpi(pct(s.water), 'إجهاد مائي') + kpi(pct(s.total), `كلي — ${s.level}`) + kpi(`${s.stressDays}/${s.days}`, 'أيام إجهاد') + kpi(s.stage ?? '—', 'طور النمو');
     if (wb) html += kpi(f(wb.summary.ETc, 0), 'ETc مم منذ الزراعة') + kpi(f(wb.summary.P, 0), 'مطر مم منذ الزراعة') + kpi(f(wb.summary.Igross, 0), 'ري إجمالي مم منذ الزراعة');
     html += '</div>' + stressChart(rows) + (rows.some(r => Number.isFinite(r.et0)) ? waterChart(rows) : '') + table(head, rows.map(r => ({ cells: cells(r), cls: r.total > 0.6 ? 'sev2' : r.total > 0.4 ? 'sev1' : '' }))) +
@@ -243,7 +243,7 @@
     const fld = field(), cr = crop(), notes = [], now = today();
     const years = Math.round(numberOrNull('cYears') ?? 5); if (!(years >= 1 && years <= 10)) throw new Error('عدد المواسم بين 1 و10');
     const mmdd = G.Crops.CROPS[$('waterKey').value].sowMonthDay;
-    const params = { ky: numberOrNull('cKy') ?? 1, heatBeta: numberOrNull('cBeta') ?? 1, frostDanger: numberOrNull('cDanger') ?? -2 };
+    const params = { ky: numberOrNull('cKy'), humidity: $('cHum').value, heatBeta: numberOrNull('cBeta') ?? 1, frostDanger: numberOrNull('cDanger') ?? -2 };
     const fl = numberOrNull('cFrost'); if (fl !== null && fl >= 0) params.frostLoss = [0, 0.1 * fl, fl, 0.4 * fl];
     const gl = [...document.querySelectorAll('.gddL')].map(e => e.value.trim()), filled = gl.filter(x => x !== '');
     if (filled.length) { if (filled.length !== 4) throw new Error('أدخل حدود GDD الأربعة معاً أو اتركها كلها فارغة'); params.gddLimits = gl.map(Number);
@@ -267,7 +267,8 @@
     if (!ev.seasons.length) throw new Error('لا يوجد موسم كامل صالح في البيانات: ' + ev.skipped.map(x => `${x.sowing}: ${x.reason}`).join('، '));
     if (ev.skipped.length) notes.push('مواسم مستبعدة: ' + ev.skipped.map(x => `${x.sowing} (${x.reason})`).join('، '));
     if (ev.results.some(r => r.approx)) notes.push('بعض الأيام تفتقد مركّبات نمان–مونتيث (نقطة الندى أو الإشعاع أو الرياح): عُدّل ET₀ بنسبة تقريبية مع الحرارة.');
-    notes.push('الغلة المحتملة = غلة موسم بلا إجهاد؛ النسب أدناه انخفاض عنها لا غلة مطلقة. معاملات الحساسية قيم أولية غير معايَرة حقلياً.');
+    const kyi = G.Climate.kyFor(G.Crops.get($('waterKey').value)); notes.push(`Ky = ${params.ky ?? kyi.ky} (${params.ky !== null ? 'أدخله المستخدم' : kyi.src}). الرطوبة: ${params.humidity === 'rh' ? 'رطوبة نسبية ثابتة' : 'نقطة ندى ثابتة'}.`);
+    notes.push('الغلة المحتملة = غلة مرجعية لموسم بلا إجهاد؛ النسب أدناه انخفاض عنها لا غلة مطلقة. معاملات الحساسية قيم أولية غير معايَرة حقلياً.');
     const ph = ev.phenology, base = ev.results[0].agg;
     notes.push(ph.mode === 'user' ? 'الأطوار: حدود GDD أدخلها الباحث.' : ph.mode === 'crop' ? 'الأطوار: حدود GDD الحرارية للمحصول.' :
       `الأطوار: محصول أطواره بالأيام؛ حُوّلت إلى حدود GDD من مناخ الأساس (متوسط ${ph.n} مواسم): ${['iniEnd', 'devEnd', 'midEnd', 'lateEnd'].map(k => Math.round(ph.limits[k])).join(' / ')}.`);
@@ -348,7 +349,7 @@
     }
 
     const byDate = new Map((wb ? wb.days : []).map(d => [d.Date, d]));
-    const head = ['التاريخ', 'عظمى', 'صغرى', 'إشعاع', 'مطر', 'احتماله %', 'ET0', 'ETc', 'Ks', 'حراري', 'ضوئي', 'مائي', 'كلي', 'إنذار الطقس'];
+    const head = ['التاريخ', 'عظمى', 'صغرى', 'إشعاع', 'مطر', 'احتماله %', 'ET0', 'ETc', 'Ks', 'حراري', 'إشعاعي', 'مائي', 'كلي', 'إنذار الطقس'];
     const rows = future.map((d, i) => {
       const b = byDate.get(d.date), h = C.heatStress(d.tmin, d.tmax, cr), r = Number.isFinite(d.rs) ? C.radStress(d.rs, cr) : 0,
         ws = b && b.Stage < 4 && !b.MissingWeather ? 1 - b.Ks : null, total = C.totalStress(h, r, ws ?? 0);

@@ -75,6 +75,14 @@ test('المناخ: الأطوار حرارية — الاحترار يقصّر 
   assert.strictEqual(Cl.thermalLimits(Crops.get('wheat'), days, []).mode, 'crop');
   assert.strictEqual(Cl.thermalLimits(Crops.get('wheat'), days, [], [100, 200, 300, 400]).mode, 'user');
 });
+test('المناخ: افتراض الرطوبة — الرطوبة النسبية الثابتة ترفع ET0 أقل من نقطة الندى الثابتة، وRHmin تتسق، وKy من جدول المحصول', () => {
+  const Cl = G.Climate, site = { lat: 35, lon: 38, elevationM: 300 };
+  const days = Array.from({ length: 30 }, (_, i) => ({ date: C.addDays('2023-06-01', i), tmin: 18, tmax: 34, rs: 26, rain: 0, et0: 6, u2: 2, tdew: 10, rhmin: 30 }));
+  const et = m => Cl.scenarioDays(days, { dT: 3, dRain: 0 }, site, { humidity: m }).days[0];
+  const a = et('rh'), b = et('tdew'); assert(a.et0 > days[0].et0 - 0.5); assert(a.et0 < b.et0, `${a.et0} < ${b.et0}`);
+  assert(a.rhmin > b.rhmin && Math.abs(a.rhmin - 30) < 8, `${a.rhmin}/${b.rhmin}`); assert(a.tdew > days[0].tdew);
+  assert.strictEqual(Cl.kyFor({ key: 'wheat', ky: 1.05 }).ky, 1.05); assert.strictEqual(Cl.kyFor({ key: 'potato', ky: null }).ky, 1.1); assert.strictEqual(Cl.kyFor({ key: 'olive', ky: null }).ky, 1);
+});
 test('رقم الإصدار في الصفحة يطابق ملف VERSION وملف dist محدّث', () => {
   const v = fs.readFileSync(path.join(root, 'VERSION'), 'utf8').trim(), h = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert(h.includes(`<span id="ver">الإصدار ${v}</span>`));

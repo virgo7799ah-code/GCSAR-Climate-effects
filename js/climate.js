@@ -2,7 +2,7 @@
  * الغلة المحتملة = غلة موسم بلا إجهاد. الناتج نسبة فقد، لا رقم غلة.
  *
  * السيناريو (طريقة الفروق Delta): تُعاد حسابات موسم مرصود بعد إضافة ΔT إلى Tmin وTmax وضرب المطر في (1 + ΔP).
- *   ET0 يُعاد بنمان–مونتيث بالحرارة الجديدة مع ثبات ضغط البخار الفعلي ea (Tdew ثابتة)؛ وإذا غابت المركّبات: نسبة (T̄+ΔT+17.8)/(T̄+17.8).
+ *   ET0 يُعاد بنمان–مونتيث بالحرارة الجديدة؛ ea إما ∝ e°(T) (رطوبة نسبية ثابتة، الافتراضي) أو ثابت (نقطة ندى ثابتة)؛ وRHmin تُحدَّث لتتسق. وإذا غابت المركّبات: نسبة تقريبية (T̄+ΔT+17.8)/(T̄+17.8).
  * الفقد بكل عامل (مضروباً لا مجموعاً):
  *   حرارة عالية:  L_h = β · Σ w_s·S_hot / Σ w_s          S_hot = (T̄ − Topt,high)/(Tmax − Topt,high) محصورة في [0,1]
  *   إجهاد مائي:   L_w = Ky · (1 − ETc,adj/ETc)           (FAO-33، موسمي)
@@ -13,10 +13,16 @@
 (function (root) {
   'use strict';
   const G = root.GCSAR = root.GCSAR || {};
-  const DEFAULTS = { heatBeta: 1, heatW: [0.5, 1, 2, 1], frostDanger: -2, frostWatch: 0, watchWeight: 0, frostLoss: [0, 0.005, 0.05, 0.02], ky: 1 };
+  const DEFAULTS = { heatBeta: 1, heatW: [0.5, 1, 2, 1], frostDanger: -2, frostWatch: 0, watchWeight: 0, frostLoss: [0, 0.005, 0.05, 0.02], ky: null };
   const clamp01 = x => Math.max(0, Math.min(1, x));
   const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
   const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+
+  /** Ky الموسمي (FAO-33, Doorenbos & Kassam 1979, جدول المحاصيل) للمحاصيل التي لا ky لها في جدول المنصة؛ غير المذكور = 1.0 (بلا مرجع). */
+  const KY_FAO33 = { wheat_l: 1.05, maize_l: 1.25, potato: 1.1, tomato: 1.05, cotton: 0.85, sunflower: 0.95, soybean: 0.85, sugarbeet: 1.0, beet_autumn: 1.0, onion: 1.1, bean: 1.15, cabbage: 0.95, pepper: 1.1, sorghum: 0.9, groundnut: 0.7, grape: 0.85 };
+  const kyFor = crop => Number.isFinite(crop.ky) ? { ky: crop.ky, src: 'جدول المحصول (FAO-33)' } : KY_FAO33[crop.key] ? { ky: KY_FAO33[crop.key], src: 'FAO-33 (قيمة موسمية)' } : { ky: 1, src: 'افتراضي 1.0 (لا قيمة مرجعية)' };
+  const e0 = T => 0.6108 * Math.exp(17.27 * T / (T + 237.3));
+  const dewFromEa = ea => { const l = Math.log(ea / 0.6108); return 237.3 * l / (17.27 - l); };
 
   const hotStress = (tmin, tmax, c) => { const t = (tmin + tmax) / 2; if (t <= c.toptHigh) return 0; if (t >= c.tmax) return 1; const r = c.tmax - c.toptHigh; return r <= 0 ? 1 : (t - c.toptHigh) / r; };
 
@@ -44,18 +50,24 @@
     return t.radiative + t.aerodynamic;
   }
 
-  /** sc = { dT (°م), dRain (%) }  → { days, approx } */
-  function scenarioDays(days, sc, site) {
+  /** sc = { dT (°م), dRain (%) }, opts.humidity: 'rh' (رطوبة نسبية ثابتة: ea ∝ es، الافتراضي) | 'tdew' (نقطة الندى ثابتة: ea ثابت).
+   *  يُحدَّث Tdew وRHmin بما يتسق مع الافتراض لأن Kc (المعادلة 62) تستعمل RHmin.  → { days, approx } */
+  function scenarioDays(days, sc, site, opts) {
     const dT = +sc.dT || 0, dR = +sc.dRain || 0; if (!dT && !dR) return { days, approx: 0 };
-    let approx = 0;
+    const mode = (opts && opts.humidity) || 'rh'; let approx = 0;
     const out = days.map(d => {
       const tmin = d.tmin + dT, tmax = d.tmax + dT, rain = Number.isFinite(d.rain) ? Math.max(0, d.rain * (1 + dR / 100)) : d.rain;
-      let et0 = d.et0;
+      let et0 = d.et0, tdew = d.tdew, rhmin = d.rhmin;
+      if (dT && Number.isFinite(d.tdew)) {
+        const ea0 = e0(Math.min(d.tdew, d.tmin)), ea = mode === 'rh' ? ea0 * ((e0(tmax) + e0(tmin)) / (e0(d.tmax) + e0(d.tmin))) : ea0;
+        tdew = Math.min(dewFromEa(ea), tmin);
+        if (Number.isFinite(d.rhmin)) rhmin = Math.max(1, Math.min(100, 100 * Math.min(ea, e0(tmin)) / e0(tmax)));
+      }
       if (dT && Number.isFinite(d.et0)) {
-        if ([d.tdew, d.rs, d.u2].every(Number.isFinite)) et0 = Math.max(0, pmEt0(d, tmin, tmax, site));
+        if ([d.tdew, d.rs, d.u2].every(Number.isFinite)) et0 = Math.max(0, pmEt0({ ...d, tdew }, tmin, tmax, site));
         else { const t = (d.tmin + d.tmax) / 2; et0 = d.et0 * (t + dT + 17.8) / (t + 17.8); approx++; }
       }
-      return { ...d, tmin, tmax, rain, et0, et0Unc: undefined };
+      return { ...d, tmin, tmax, rain, et0, tdew, rhmin, et0Unc: undefined };
     });
     return { days: out, approx };
   }
@@ -69,12 +81,13 @@
     if (!last || last.Stage < 4) return { ok: false, skip: 'الموسم لم ينتهِ في البيانات' };
     const gaps = out.summary.missing + out.forecast.missing; if (gaps > 2) return { ok: false, skip: `${gaps} يوماً مفقوداً` };
     const P = { ...DEFAULTS, ...ctx.params }, byDate = new Map(w.map(d => [d.date, d])), sd = out.days.filter(d => d.Stage < 4);
-    let sw = 0, hs = 0, lf = 0; const stageLen = [0, 0, 0, 0], hSt = [0, 0, 0, 0], fSt = [0, 0, 0, 0], wSt = [0, 0, 0, 0]; let deficit = 0;
+    if (!Number.isFinite(P.ky)) P.ky = kyFor(ctx.waterCrop).ky;
+    let sw = 0, hs = 0, lf = 0; const stageLen = [0, 0, 0, 0], hSt = [0, 0, 0, 0], fSt = [0, 0, 0, 0], wSt = [0, 0, 0, 0]; 
     for (const b of sd) {
       const d = byDate.get(b.Date); if (!d) continue; const st = b.Stage;
       stageLen[st]++; const s = hotStress(d.tmin, d.tmax, ctx.cropC), ww = P.heatW[st]; sw += ww; hs += ww * s; hSt[st] += ww * s;
       const sev = d.tmin <= P.frostDanger ? 1 : d.tmin <= P.frostWatch ? P.watchWeight : 0, l = sev * P.frostLoss[st]; lf += l; fSt[st] += l;
-      const def = Math.max(0, b.ETc - b.ETcAdj); deficit += def; wSt[st] += def;
+      const def = Math.max(0, b.ETc - b.ETcAdj); wSt[st] += def;
     }
     const L = { heat: clamp01(P.heatBeta * (sw ? hs / sw : 0)), water: clamp01(P.ky * (1 - out.summary.ETcAdjOverETc)), frost: clamp01(lf) };
     const keep = (1 - L.heat) * (1 - L.water) * (1 - L.frost), total = 1 - keep, lg = x => -Math.log(1 - Math.min(x, 0.999999));
@@ -104,12 +117,12 @@
     for (const s of sowings) { const r = runSeason(days, s, c2); if (r.ok) valid.push(s); else skipped.push({ sowing: s, reason: r.skip }); }
     const use = valid.slice(-maxSeasons);
     const results = scenarios.map(sc => {
-      const { days: sd, approx } = scenarioDays(days, sc, ctx.site);
+      const { days: sd, approx } = scenarioDays(days, sc, ctx.site, ctx.params);
       const seasons = use.map(s => runSeason(sd, s, c2)).filter(r => r.ok);
       return { scenario: sc, approx, seasons, agg: aggregate(seasons) };
     });
     return { results, skipped, seasons: use, phenology: th };
   }
 
-  G.Climate = { thermalLimits, DEFAULTS, hotStress, pmEt0, scenarioDays, runSeason, aggregate, evaluate };
+  G.Climate = { kyFor, KY_FAO33, thermalLimits, DEFAULTS, hotStress, pmEt0, scenarioDays, runSeason, aggregate, evaluate };
 })(typeof window !== 'undefined' ? window : globalThis);
