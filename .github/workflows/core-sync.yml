@@ -1,0 +1,21 @@
+# يفشل إذا اختلفت ملفات التصحيح المناخي هنا عن نواة gcsar-climate-core
+name: core-sync
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: virgo7799ah-code/gcsar-climate-core
+          path: .core
+      - run: python3 .core/tools/sync.py gcsar . --check
